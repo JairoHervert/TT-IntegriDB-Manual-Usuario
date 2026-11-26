@@ -1,0 +1,69 @@
+% Manual de usuario del Trabajo Terminal 2026-B143.
+% Complementa al reporte técnico: aquí va el material operativo (requisitos,
+% estructura del repositorio, instalación y uso) que se retiró del reporte.
+\documentclass{ipn}
+
+\usepackage{ipnstyle}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{bookmark}
+\usepackage{hyperref}
+\usepackage{minted}
+\renewcommand{\listingscaption}{Listado} % Título en español para los listados de código
+\usepackage{xcolor}
+\usepackage{parskip}
+\usepackage{array}
+\usepackage{longtable}
+
+\author{Jairo Jesús Hervert Martínez}
+\authordos{Aarón Olvera Martínez}
+\title{Manual de usuario: verificación de integridad de respuestas a consultas de bases de datos relacionales delegadas a servidores de terceros}
+\schoolname{Escuela Superior de Cómputo}
+\degree{Ingeniería en Sistemas Computacionales}
+\advisor{Dra. Sandra Díaz Santiago}
+\coadvisor{Dr. Axel Ernesto Moreno Cervantes}
+\academicyear{2026}
+
+\hypersetup{
+    colorlinks=false,
+    pdftitle={Manual de usuario TT 2026-B143},
+    pdfauthor={Jairo Jesús Hervert Martínez, Aarón Olvera Martínez}
+}
+
+\addbibresource{./references.bib}
+\pagestyle{headings}
+
+\AtBeginDocument{
+    \renewcommand{\listalgorithmname}{Índice de Algoritmos}
+    % El paquete algorithm no toma su nombre de babel; se fija en español.
+    \floatname{algorithm}{Algoritmo}
+    % Las estructuras de control se mantienen en inglés.
+    \algrenewcommand\algorithmicrequire{\textbf{Input:}}
+    \algrenewcommand\algorithmicensure{\textbf{Output:}}
+}
+
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{2}
+
+\begin{document}
+\frontmatter
+    \maketitle
+    \tableofcontents
+
+\mainmatter
+    \include{chapters/introduction}
+    \include{chapters/requirements}
+    \include{chapters/repository_structure}
+    \include{chapters/database}
+    \include{chapters/synthetic_data}
+    \include{chapters/build_and_deploy}
+    \include{chapters/usage}
+
+    \appendix
+    \include{appendix/sha256_hashes}
+
+\backmatter
+    \printbibliography[heading=bibintoc]
+\end{document}
