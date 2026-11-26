@@ -1,0 +1,558 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+\PYG{c+ch}{\PYGZsh{}!/usr/bin/env python3}
+\PYG{c+c1}{\PYGZsh{} \PYGZhy{}*\PYGZhy{} coding: utf\PYGZhy{}8 \PYGZhy{}*\PYGZhy{}}
+\PYG{l+s+sd}{\PYGZdq{}\PYGZdq{}\PYGZdq{}}
+\PYG{l+s+sd}{generate\PYGZus{}synthetic\PYGZus{}data.py}
+\PYG{l+s+sd}{===========================}
+
+\PYG{l+s+sd}{Genera un archivo .sql con datos sinteticos reproducibles para el esquema}
+\PYG{l+s+sd}{academico del TT 2026\PYGZhy{}B143 (program, student, course, academic\PYGZus{}record).}
+
+\PYG{l+s+sd}{Incluye 5 carreras, cada una con su propio mapa curricular de 8 semestres.}
+\PYG{l+s+sd}{ISC usa el mapa real del plan 2020 de la ESCOM (50 unidades, 387}
+\PYG{l+s+sd}{creditos); IIA, LCD, ITI e ICS usan planes inventados que solo mantienen}
+\PYG{l+s+sd}{una secuencia logica. Cada alumno avanza semestre a semestre dentro del}
+\PYG{l+s+sd}{plan de su carrera: primero cursa lo pendiente o reprobado de semestres}
+\PYG{l+s+sd}{anteriores y despues lo de su semestre actual, nunca materias de}
+\PYG{l+s+sd}{semestres futuros.}
+
+\PYG{l+s+sd}{Solo usa la biblioteca estandar de Python, asi que corre igual en la VM}
+\PYG{l+s+sd}{de Ubuntu sin instalar nada extra.}
+
+\PYG{l+s+sd}{Tamanos predefinidos (numero de alumnos):}
+\PYG{l+s+sd}{    small  \PYGZhy{}\PYGZgt{}    500 alumnos   (por defecto)}
+\PYG{l+s+sd}{    medium \PYGZhy{}\PYGZgt{}  1,000 alumnos}
+\PYG{l+s+sd}{    large  \PYGZhy{}\PYGZgt{}  2,000 alumnos}
+
+\PYG{l+s+sd}{El numero de calificaciones (academic\PYGZus{}record) no se fija directo: sale de}
+\PYG{l+s+sd}{simular la trayectoria de cada alumno.}
+
+\PYG{l+s+sd}{Ver USAGE.txt (en esta misma carpeta) para los comandos listos para usar.}
+
+\PYG{l+s+sd}{Nota: los nombres de materias, programas y personas estan en espanol a}
+\PYG{l+s+sd}{proposito, porque representan los datos de una escuela mexicana.}
+\PYG{l+s+sd}{\PYGZdq{}\PYGZdq{}\PYGZdq{}}
+
+\PYG{k+kn}{import}\PYG{+w}{ }\PYG{n+nn}{argparse}
+\PYG{k+kn}{import}\PYG{+w}{ }\PYG{n+nn}{random}
+\PYG{k+kn}{import}\PYG{+w}{ }\PYG{n+nn}{sys}
+\PYG{k+kn}{from}\PYG{+w}{ }\PYG{n+nn}{datetime}\PYG{+w}{ }\PYG{k+kn}{import} \PYG{n}{datetime}
+
+\PYG{c+c1}{\PYGZsh{} \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}}
+\PYG{c+c1}{\PYGZsh{} Catalogos fijos (no dependen del tamano elegido)}
+\PYG{c+c1}{\PYGZsh{} \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}}
+
+\PYG{c+c1}{\PYGZsh{} Mapas curriculares: semestre \PYGZhy{}\PYGZgt{} [(nombre de la materia, creditos en decimas)]}
+\PYG{c+c1}{\PYGZsh{} ISC sigue el mapa real del plan 2020 de la ESCOM (50 materias, 387 creditos).}
+\PYG{c+c1}{\PYGZsh{} Los otros cuatro planes son inventados: no son reales, solo mantienen una}
+\PYG{c+c1}{\PYGZsh{} secuencia logica (lo basico al inicio, lo especializado y el Trabajo}
+\PYG{c+c1}{\PYGZsh{} Terminal al final).}
+
+\PYG{n}{ISC\PYGZus{}CURRICULUM} \PYG{o}{=} \PYG{p}{\PYGZob{}}
+    \PYG{l+m+mi}{1}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Calculo\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Analisis Vectorial\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Matematicas Discretas\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{105}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Comunicacion Oral y Escrita\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Fundamentos de Programacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{2}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Algebra Lineal\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Calculo Aplicado\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Mecanica y Electromagnetismo\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{105}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Ingenieria, Etica y Sociedad\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Fundamentos Economicos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Algoritmos y Estructuras de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{3}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Ecuaciones Diferenciales\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Circuitos Electricos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Fundamentos de Diseno Digital\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Bases de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Finanzas Empresariales\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Paradigmas de Programacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Analisis y Diseno de Algoritmos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{4}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Probabilidad y Estadistica\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Matematicas Avanzadas para la Ingenieria\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Electronica Analogica\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Diseno de Sistemas Digitales\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Tecnologias para el Desarrollo de Aplicaciones Web\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Sistemas Operativos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Teoria de la Computacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{5}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Procesamiento Digital de Senales\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Instrumentacion y Control\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Arquitectura de Computadoras\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Analisis y Diseno de Sistemas\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Formulacion y Evaluacion de Proyectos Informaticos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{60}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Compiladores\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Redes de Computadoras\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{6}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Sistemas en Chip\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa A1\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa B1\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Metodos Cuantitativos para la Toma de Decisiones\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Ingenieria de Software\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Inteligencia Artificial\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Aplicaciones para Comunicaciones en Red\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{7}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Desarrollo de Aplicaciones Moviles Nativas\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa A2\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa B2\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Trabajo Terminal I\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{120}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Sistemas Distribuidos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Administracion de Servicios en Red\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{8}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Estancia Profesional\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{30}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Desarrollo de Habilidades Sociales para la Alta Direccion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{30}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Trabajo Terminal II\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{120}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Gestion Empresarial\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Liderazgo Personal\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+\PYG{p}{\PYGZcb{}}
+
+\PYG{n}{IIA\PYGZus{}CURRICULUM} \PYG{o}{=} \PYG{p}{\PYGZob{}}
+    \PYG{l+m+mi}{1}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Calculo\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Matematicas Discretas\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{105}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Fundamentos de Programacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Comunicacion Oral y Escrita\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Introduccion a la Inteligencia Artificial\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{2}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Algebra Lineal\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Calculo Multivariable\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Algoritmos y Estructuras de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Probabilidad\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Programacion Orientada a Objetos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Etica y Legislacion en IA\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{60}\PYG{p}{)],}
+    \PYG{l+m+mi}{3}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Estadistica Inferencial\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optimizacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Bases de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Analisis y Diseno de Algoritmos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Logica y Representacion del Conocimiento\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Fundamentos Economicos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{4}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Aprendizaje Automatico\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Metodos Numericos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Sistemas Operativos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Teoria de la Computacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Programacion para Ciencia de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Ingenieria de Software\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{5}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Redes Neuronales\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Vision por Computadora\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Procesamiento de Lenguaje Natural\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Computo de Alto Desempeno\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Formulacion y Evaluacion de Proyectos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{60}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa I\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{6}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Aprendizaje Profundo\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Aprendizaje por Refuerzo\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Sistemas Multiagente\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Big Data\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa II\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Metodologia de la Investigacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{60}\PYG{p}{)],}
+    \PYG{l+m+mi}{7}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Trabajo Terminal I\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{120}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Inteligencia Artificial Explicable\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Robotica Inteligente\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Despliegue de Modelos de IA\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa III\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{8}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Trabajo Terminal II\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{120}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Estancia Profesional\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{30}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Gestion de Proyectos de IA\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Liderazgo Personal\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa IV\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+\PYG{p}{\PYGZcb{}}
+
+\PYG{n}{LCD\PYGZus{}CURRICULUM} \PYG{o}{=} \PYG{p}{\PYGZob{}}
+    \PYG{l+m+mi}{1}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Calculo\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Algebra Superior\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Fundamentos de Programacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Introduccion a la Ciencia de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Comunicacion Oral y Escrita\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{2}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Calculo Multivariable\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Algebra Lineal\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Probabilidad\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Programacion para Ciencia de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Bases de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Fundamentos Economicos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{3}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Estadistica Inferencial\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Metodos Numericos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Estructuras de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Bases de Datos Avanzadas\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Visualizacion de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Etica y Privacidad de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{60}\PYG{p}{)],}
+    \PYG{l+m+mi}{4}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Modelos de Regresion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Aprendizaje Automatico\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Mineria de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Analisis Multivariado\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Ingenieria de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Finanzas Empresariales\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{5}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Series de Tiempo\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Aprendizaje Profundo\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Big Data\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Estadistica Bayesiana\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Formulacion y Evaluacion de Proyectos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{60}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa I\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{6}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Procesamiento de Lenguaje Natural\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Analitica de Negocios\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Computo en la Nube\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Diseno de Experimentos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa II\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Metodologia de la Investigacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{60}\PYG{p}{)],}
+    \PYG{l+m+mi}{7}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Trabajo Terminal I\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{120}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Gobierno de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Sistemas de Recomendacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Analitica Web\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa III\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{8}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Trabajo Terminal II\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{120}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Estancia Profesional\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{30}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Gestion de Proyectos de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Liderazgo Personal\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa IV\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+\PYG{p}{\PYGZcb{}}
+
+\PYG{n}{ITI\PYGZus{}CURRICULUM} \PYG{o}{=} \PYG{p}{\PYGZob{}}
+    \PYG{l+m+mi}{1}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Calculo\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Matematicas Discretas\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{105}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Fundamentos de Programacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Introduccion a las Tecnologias de la Informacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Comunicacion Oral y Escrita\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{2}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Algebra Lineal\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Probabilidad y Estadistica\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Programacion Orientada a Objetos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Fundamentos de Redes\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Arquitectura de Computadoras\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Fundamentos Economicos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{3}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Estructuras de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Bases de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Sistemas Operativos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Redes de Area Local\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Desarrollo Web\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Contabilidad y Finanzas\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{4}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Bases de Datos Avanzadas\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Ingenieria de Software\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Redes de Area Amplia\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Administracion de Sistemas Linux\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Desarrollo de Aplicaciones Web\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Metodos Cuantitativos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{5}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Seguridad de la Informacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Computo en la Nube\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Virtualizacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Gestion de Servicios de TI\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Formulacion y Evaluacion de Proyectos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{60}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa I\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{6}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Auditoria de TI\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Desarrollo de Aplicaciones Moviles\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Integracion de Sistemas\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Internet de las Cosas\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa II\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Metodologia de la Investigacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{60}\PYG{p}{)],}
+    \PYG{l+m+mi}{7}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Trabajo Terminal I\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{120}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Arquitectura Empresarial\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}DevOps\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Continuidad del Negocio\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa III\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{8}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Trabajo Terminal II\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{120}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Estancia Profesional\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{30}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Gestion Empresarial\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Liderazgo Personal\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa IV\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+\PYG{p}{\PYGZcb{}}
+
+\PYG{n}{ICS\PYGZus{}CURRICULUM} \PYG{o}{=} \PYG{p}{\PYGZob{}}
+    \PYG{l+m+mi}{1}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Calculo\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Matematicas Discretas\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{105}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Fundamentos de Programacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Introduccion a la Ciberseguridad\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Comunicacion Oral y Escrita\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{2}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Algebra Lineal\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Teoria de Numeros\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Programacion Orientada a Objetos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Fundamentos de Redes\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Arquitectura de Computadoras\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Etica y Legislacion Informatica\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{60}\PYG{p}{)],}
+    \PYG{l+m+mi}{3}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Probabilidad y Estadistica\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Estructuras de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Sistemas Operativos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Protocolos de Red\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Bases de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Fundamentos Economicos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{4}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Criptografia\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{90}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Programacion Segura\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Administracion de Sistemas\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Seguridad en Redes\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Teoria de la Computacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Ingenieria de Software\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{5}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Criptografia Aplicada\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Analisis de Malware\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Seguridad en Aplicaciones Web\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Hacking Etico\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Formulacion y Evaluacion de Proyectos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{60}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa I\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{6}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Computo Forense\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Respuesta a Incidentes\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Seguridad en la Nube\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Gestion de Riesgos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa II\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Metodologia de la Investigacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{60}\PYG{p}{)],}
+    \PYG{l+m+mi}{7}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Trabajo Terminal I\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{120}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Auditoria de Seguridad\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Seguridad en Sistemas Industriales\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Inteligencia de Amenazas\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa III\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+    \PYG{l+m+mi}{8}\PYG{p}{:} \PYG{p}{[(}\PYG{l+s+s2}{\PYGZdq{}Trabajo Terminal II\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{120}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Estancia Profesional\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{30}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Gobierno de la Seguridad\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),}
+        \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Liderazgo Personal\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{),} \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}Optativa IV\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{75}\PYG{p}{)],}
+\PYG{p}{\PYGZcb{}}
+
+\PYG{c+c1}{\PYGZsh{} (program\PYGZus{}id, program\PYGZus{}code, program\PYGZus{}name, codigo de 2 digitos para la boleta,}
+\PYG{c+c1}{\PYGZsh{}  peso relativo de alumnos, mapa curricular)}
+\PYG{c+c1}{\PYGZsh{} El codigo de boleta solo lo usa este generador para armar un}
+\PYG{c+c1}{\PYGZsh{} enrollment\PYGZus{}number con forma de boleta; no es una columna de la tabla.}
+\PYG{c+c1}{\PYGZsh{} ISC tiene mas peso porque suele ser la carrera con mas matricula.}
+\PYG{n}{PROGRAMS} \PYG{o}{=} \PYG{p}{[}
+    \PYG{p}{(}\PYG{l+m+mi}{1}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}ISC\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Ingenieria en Sistemas Computacionales\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{63}\PYG{p}{,} \PYG{l+m+mi}{35}\PYG{p}{,} \PYG{n}{ISC\PYGZus{}CURRICULUM}\PYG{p}{),}
+    \PYG{p}{(}\PYG{l+m+mi}{2}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}IIA\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Ingenieria en Inteligencia Artificial\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{64}\PYG{p}{,} \PYG{l+m+mi}{20}\PYG{p}{,} \PYG{n}{IIA\PYGZus{}CURRICULUM}\PYG{p}{),}
+    \PYG{p}{(}\PYG{l+m+mi}{3}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}LCD\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Licenciatura en Ciencia de Datos\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{65}\PYG{p}{,} \PYG{l+m+mi}{15}\PYG{p}{,} \PYG{n}{LCD\PYGZus{}CURRICULUM}\PYG{p}{),}
+    \PYG{p}{(}\PYG{l+m+mi}{4}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}ITI\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Ingenieria en Tecnologias de la Informacion\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{66}\PYG{p}{,} \PYG{l+m+mi}{15}\PYG{p}{,} \PYG{n}{ITI\PYGZus{}CURRICULUM}\PYG{p}{),}
+    \PYG{p}{(}\PYG{l+m+mi}{5}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}ICS\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Ingenieria en Ciberseguridad\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mi}{67}\PYG{p}{,} \PYG{l+m+mi}{15}\PYG{p}{,} \PYG{n}{ICS\PYGZus{}CURRICULUM}\PYG{p}{),}
+\PYG{p}{]}
+
+
+\PYG{k}{def}\PYG{+w}{ }\PYG{n+nf}{build\PYGZus{}courses}\PYG{p}{():}
+\PYG{+w}{    }\PYG{l+s+sd}{\PYGZdq{}\PYGZdq{}\PYGZdq{}}
+\PYG{l+s+sd}{    Convierte los mapas curriculares en las filas de la tabla course.}
+\PYG{l+s+sd}{    Cada carrera tiene sus propias materias. La clave es codigo de carrera}
+\PYG{l+s+sd}{    + semestre + consecutivo (ISC101 = primera materia del 1er semestre de}
+\PYG{l+s+sd}{    ISC, LCD805 = quinta del 8o de LCD), asi en la clave se lee a que}
+\PYG{l+s+sd}{    carrera y semestre pertenece.}
+\PYG{l+s+sd}{    Regresa (course\PYGZus{}id, course\PYGZus{}code, course\PYGZus{}name, credits\PYGZus{}tenths, semestre, program\PYGZus{}id).}
+\PYG{l+s+sd}{    \PYGZdq{}\PYGZdq{}\PYGZdq{}}
+    \PYG{n}{courses} \PYG{o}{=} \PYG{p}{[]}
+    \PYG{n}{course\PYGZus{}id} \PYG{o}{=} \PYG{l+m+mi}{1}
+    \PYG{k}{for} \PYG{n}{program\PYGZus{}id}\PYG{p}{,} \PYG{n}{program\PYGZus{}code}\PYG{p}{,} \PYG{n}{\PYGZus{}}\PYG{p}{,} \PYG{n}{\PYGZus{}}\PYG{p}{,} \PYG{n}{\PYGZus{}}\PYG{p}{,} \PYG{n}{curriculum} \PYG{o+ow}{in} \PYG{n}{PROGRAMS}\PYG{p}{:}
+        \PYG{k}{for} \PYG{n}{semester} \PYG{o+ow}{in} \PYG{n+nb}{sorted}\PYG{p}{(}\PYG{n}{curriculum}\PYG{p}{):}
+            \PYG{k}{for} \PYG{n}{index}\PYG{p}{,} \PYG{p}{(}\PYG{n}{name}\PYG{p}{,} \PYG{n}{credits}\PYG{p}{)} \PYG{o+ow}{in} \PYG{n+nb}{enumerate}\PYG{p}{(}\PYG{n}{curriculum}\PYG{p}{[}\PYG{n}{semester}\PYG{p}{],} \PYG{n}{start}\PYG{o}{=}\PYG{l+m+mi}{1}\PYG{p}{):}
+                \PYG{n}{code} \PYG{o}{=} \PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}}\PYG{l+s+si}{\PYGZob{}}\PYG{n}{program\PYGZus{}code}\PYG{l+s+si}{\PYGZcb{}\PYGZob{}}\PYG{n}{semester}\PYG{l+s+si}{\PYGZcb{}\PYGZob{}}\PYG{n}{index}\PYG{l+s+si}{:}\PYG{l+s+s2}{02d}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{\PYGZdq{}}
+                \PYG{n}{courses}\PYG{o}{.}\PYG{n}{append}\PYG{p}{((}\PYG{n}{course\PYGZus{}id}\PYG{p}{,} \PYG{n}{code}\PYG{p}{,} \PYG{n}{name}\PYG{p}{,} \PYG{n}{credits}\PYG{p}{,} \PYG{n}{semester}\PYG{p}{,} \PYG{n}{program\PYGZus{}id}\PYG{p}{))}
+                \PYG{n}{course\PYGZus{}id} \PYG{o}{+=} \PYG{l+m+mi}{1}
+    \PYG{k}{return} \PYG{n}{courses}
+
+
+\PYG{n}{COURSES} \PYG{o}{=} \PYG{n}{build\PYGZus{}courses}\PYG{p}{()}
+
+\PYG{c+c1}{\PYGZsh{} Materias agrupadas por carrera, para no filtrar la lista completa cada vez.}
+\PYG{n}{COURSES\PYGZus{}BY\PYGZus{}PROGRAM} \PYG{o}{=} \PYG{p}{\PYGZob{}}
+    \PYG{n}{p}\PYG{p}{[}\PYG{l+m+mi}{0}\PYG{p}{]:} \PYG{p}{[}\PYG{n}{c} \PYG{k}{for} \PYG{n}{c} \PYG{o+ow}{in} \PYG{n}{COURSES} \PYG{k}{if} \PYG{n}{c}\PYG{p}{[}\PYG{l+m+mi}{5}\PYG{p}{]} \PYG{o}{==} \PYG{n}{p}\PYG{p}{[}\PYG{l+m+mi}{0}\PYG{p}{]]} \PYG{k}{for} \PYG{n}{p} \PYG{o+ow}{in} \PYG{n}{PROGRAMS}
+\PYG{p}{\PYGZcb{}}
+\PYG{n}{PLAN\PYGZus{}SEMESTERS} \PYG{o}{=} \PYG{p}{\PYGZob{}}\PYG{n}{p}\PYG{p}{[}\PYG{l+m+mi}{0}\PYG{p}{]:} \PYG{n+nb}{max}\PYG{p}{(}\PYG{n}{p}\PYG{p}{[}\PYG{l+m+mi}{5}\PYG{p}{])} \PYG{k}{for} \PYG{n}{p} \PYG{o+ow}{in} \PYG{n}{PROGRAMS}\PYG{p}{\PYGZcb{}}
+
+\PYG{n}{FIRST\PYGZus{}NAMES} \PYG{o}{=} \PYG{p}{[}
+    \PYG{l+s+s2}{\PYGZdq{}Maria\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Jose\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Juan\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Ana\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Luis\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Fernanda\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Carlos\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Sofia\PYGZdq{}}\PYG{p}{,}
+    \PYG{l+s+s2}{\PYGZdq{}Miguel\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Daniela\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Jorge\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Andrea\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Alejandro\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Paola\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Diego\PYGZdq{}}\PYG{p}{,}
+    \PYG{l+s+s2}{\PYGZdq{}Valeria\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Ricardo\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Monica\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Francisco\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Gabriela\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Rodrigo\PYGZdq{}}\PYG{p}{,}
+    \PYG{l+s+s2}{\PYGZdq{}Alejandra\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Eduardo\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Cynthia\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Roberto\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Karla\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Sergio\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Itzel\PYGZdq{}}\PYG{p}{,}
+    \PYG{l+s+s2}{\PYGZdq{}Adrian\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Perla\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Emilio\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Ximena\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Raul\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Yolanda\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Victor\PYGZdq{}}\PYG{p}{,}
+    \PYG{l+s+s2}{\PYGZdq{}Guadalupe\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Ivan\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Diana\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Oscar\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Leslie\PYGZdq{}}\PYG{p}{,}
+\PYG{p}{]}
+\PYG{n}{LAST\PYGZus{}NAMES} \PYG{o}{=} \PYG{p}{[}
+    \PYG{l+s+s2}{\PYGZdq{}Hernandez\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Garcia\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Martinez\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Lopez\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Gonzalez\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Rodriguez\PYGZdq{}}\PYG{p}{,}
+    \PYG{l+s+s2}{\PYGZdq{}Perez\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Sanchez\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Ramirez\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Torres\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Flores\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Rivera\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Gomez\PYGZdq{}}\PYG{p}{,}
+    \PYG{l+s+s2}{\PYGZdq{}Diaz\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Cruz\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Morales\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Reyes\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Jimenez\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Ortiz\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Gutierrez\PYGZdq{}}\PYG{p}{,}
+    \PYG{l+s+s2}{\PYGZdq{}Chavez\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Ramos\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Mendoza\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Ruiz\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Castillo\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Alvarez\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Vazquez\PYGZdq{}}\PYG{p}{,}
+    \PYG{l+s+s2}{\PYGZdq{}Castro\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Nunez\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Salazar\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Herrera\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Medina\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Aguilar\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Vargas\PYGZdq{}}\PYG{p}{,}
+    \PYG{l+s+s2}{\PYGZdq{}Contreras\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Guzman\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Rojas\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Fuentes\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Cervantes\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}Santiago\PYGZdq{}}\PYG{p}{,}
+\PYG{p}{]}
+
+\PYG{c+c1}{\PYGZsh{} Periodo actual (2026\PYGZhy{}2). Puede haber alumnos recien admitidos en el,}
+\PYG{c+c1}{\PYGZsh{} pero todavia no tiene calificaciones porque el semestre esta en curso.}
+\PYG{n}{CURRENT\PYGZus{}TERM} \PYG{o}{=} \PYG{l+m+mi}{20262}
+\PYG{c+c1}{\PYGZsh{} Ultimo periodo con calificaciones ya registradas.}
+\PYG{n}{LAST\PYGZus{}GRADED\PYGZus{}TERM} \PYG{o}{=} \PYG{l+m+mi}{20261}
+\PYG{c+c1}{\PYGZsh{} El plan 2020 entra en vigor en 2020\PYGZhy{}1, asi que nadie ingresa antes.}
+\PYG{n}{FIRST\PYGZus{}ADMISSION\PYGZus{}YEAR} \PYG{o}{=} \PYG{l+m+mi}{2020}
+\PYG{c+c1}{\PYGZsh{} Plazo maximo para cursar la carrera (duracion del plan + 50\PYGZpc{}).}
+\PYG{n}{MAX\PYGZus{}ACTIVE\PYGZus{}TERMS} \PYG{o}{=} \PYG{l+m+mi}{12}
+\PYG{c+c1}{\PYGZsh{} Probabilidad de que un alumno deje de inscribirse en un periodo dado.}
+\PYG{n}{DROPOUT\PYGZus{}PROBABILITY} \PYG{o}{=} \PYG{l+m+mf}{0.03}
+
+\PYG{c+c1}{\PYGZsh{} Peso relativo de cada calificacion (sesgado hacia aprobatorias).}
+\PYG{n}{GRADE\PYGZus{}WEIGHTS} \PYG{o}{=} \PYG{p}{\PYGZob{}}\PYG{l+m+mi}{5}\PYG{p}{:} \PYG{l+m+mi}{10}\PYG{p}{,} \PYG{l+m+mi}{6}\PYG{p}{:} \PYG{l+m+mi}{15}\PYG{p}{,} \PYG{l+m+mi}{7}\PYG{p}{:} \PYG{l+m+mi}{25}\PYG{p}{,} \PYG{l+m+mi}{8}\PYG{p}{:} \PYG{l+m+mi}{25}\PYG{p}{,} \PYG{l+m+mi}{9}\PYG{p}{:} \PYG{l+m+mi}{15}\PYG{p}{,} \PYG{l+m+mi}{10}\PYG{p}{:} \PYG{l+m+mi}{10}\PYG{p}{\PYGZcb{}}
+
+
+\PYG{c+c1}{\PYGZsh{} \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}}
+\PYG{c+c1}{\PYGZsh{} Utilidades de periodo (term\PYGZus{}code = anio*10 + semestre, semestre en \PYGZob{}1,2\PYGZcb{})}
+\PYG{c+c1}{\PYGZsh{} \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}}
+
+\PYG{k}{def}\PYG{+w}{ }\PYG{n+nf}{next\PYGZus{}term}\PYG{p}{(}\PYG{n}{term}\PYG{p}{:} \PYG{n+nb}{int}\PYG{p}{)} \PYG{o}{\PYGZhy{}\PYGZgt{}} \PYG{n+nb}{int}\PYG{p}{:}
+    \PYG{n}{year}\PYG{p}{,} \PYG{n}{semester} \PYG{o}{=} \PYG{n+nb}{divmod}\PYG{p}{(}\PYG{n}{term}\PYG{p}{,} \PYG{l+m+mi}{10}\PYG{p}{)}
+    \PYG{k}{if} \PYG{n}{semester} \PYG{o}{==} \PYG{l+m+mi}{1}\PYG{p}{:}
+        \PYG{k}{return} \PYG{n}{year} \PYG{o}{*} \PYG{l+m+mi}{10} \PYG{o}{+} \PYG{l+m+mi}{2}
+    \PYG{k}{return} \PYG{p}{(}\PYG{n}{year} \PYG{o}{+} \PYG{l+m+mi}{1}\PYG{p}{)} \PYG{o}{*} \PYG{l+m+mi}{10} \PYG{o}{+} \PYG{l+m+mi}{1}
+
+
+\PYG{c+c1}{\PYGZsh{} \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}}
+\PYG{c+c1}{\PYGZsh{} Generacion de alumnos}
+\PYG{c+c1}{\PYGZsh{} \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}}
+
+\PYG{k}{class}\PYG{+w}{ }\PYG{n+nc}{StudentGenerator}\PYG{p}{:}
+    \PYG{k}{def}\PYG{+w}{ }\PYG{n+nf+fm}{\PYGZus{}\PYGZus{}init\PYGZus{}\PYGZus{}}\PYG{p}{(}\PYG{n+nb+bp}{self}\PYG{p}{,} \PYG{n}{rng}\PYG{p}{:} \PYG{n}{random}\PYG{o}{.}\PYG{n}{Random}\PYG{p}{):}
+        \PYG{n+nb+bp}{self}\PYG{o}{.}\PYG{n}{rng} \PYG{o}{=} \PYG{n}{rng}
+        \PYG{c+c1}{\PYGZsh{} (anio, codigo\PYGZus{}programa) \PYGZhy{}\PYGZgt{} siguiente consecutivo de boleta}
+        \PYG{n+nb+bp}{self}\PYG{o}{.}\PYG{n}{enrollment\PYGZus{}counter} \PYG{o}{=} \PYG{p}{\PYGZob{}\PYGZcb{}}
+
+    \PYG{k}{def}\PYG{+w}{ }\PYG{n+nf}{\PYGZus{}enrollment\PYGZus{}number}\PYG{p}{(}\PYG{n+nb+bp}{self}\PYG{p}{,} \PYG{n}{year}\PYG{p}{:} \PYG{n+nb}{int}\PYG{p}{,} \PYG{n}{program\PYGZus{}code}\PYG{p}{:} \PYG{n+nb}{int}\PYG{p}{)} \PYG{o}{\PYGZhy{}\PYGZgt{}} \PYG{n+nb}{int}\PYG{p}{:}
+        \PYG{n}{key} \PYG{o}{=} \PYG{p}{(}\PYG{n}{year}\PYG{p}{,} \PYG{n}{program\PYGZus{}code}\PYG{p}{)}
+        \PYG{n}{seq} \PYG{o}{=} \PYG{n+nb+bp}{self}\PYG{o}{.}\PYG{n}{enrollment\PYGZus{}counter}\PYG{o}{.}\PYG{n}{get}\PYG{p}{(}\PYG{n}{key}\PYG{p}{,} \PYG{l+m+mi}{1}\PYG{p}{)}
+        \PYG{n+nb+bp}{self}\PYG{o}{.}\PYG{n}{enrollment\PYGZus{}counter}\PYG{p}{[}\PYG{n}{key}\PYG{p}{]} \PYG{o}{=} \PYG{n}{seq} \PYG{o}{+} \PYG{l+m+mi}{1}
+        \PYG{k}{if} \PYG{n}{seq} \PYG{o}{\PYGZgt{}} \PYG{l+m+mi}{9999}\PYG{p}{:}
+            \PYG{k}{raise} \PYG{n+ne}{RuntimeError}\PYG{p}{(}
+                \PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}Se agotaron los consecutivos de boleta para }\PYG{l+s+si}{\PYGZob{}}\PYG{n}{key}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{; \PYGZdq{}}
+                \PYG{l+s+s2}{\PYGZdq{}reduce el numero de alumnos.\PYGZdq{}}
+            \PYG{p}{)}
+        \PYG{c+c1}{\PYGZsh{} Formato de boleta: anio (4) + codigo de escuela/programa (2) + consecutivo (4)}
+        \PYG{k}{return} \PYG{n+nb}{int}\PYG{p}{(}\PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}}\PYG{l+s+si}{\PYGZob{}}\PYG{n}{year}\PYG{l+s+si}{\PYGZcb{}\PYGZob{}}\PYG{n}{program\PYGZus{}code}\PYG{l+s+si}{:}\PYG{l+s+s2}{02d}\PYG{l+s+si}{\PYGZcb{}\PYGZob{}}\PYG{n}{seq}\PYG{l+s+si}{:}\PYG{l+s+s2}{04d}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+
+    \PYG{k}{def}\PYG{+w}{ }\PYG{n+nf}{generate}\PYG{p}{(}\PYG{n+nb+bp}{self}\PYG{p}{,} \PYG{n}{student\PYGZus{}id}\PYG{p}{:} \PYG{n+nb}{int}\PYG{p}{):}
+        \PYG{n}{weights} \PYG{o}{=} \PYG{p}{[}\PYG{n}{p}\PYG{p}{[}\PYG{l+m+mi}{4}\PYG{p}{]} \PYG{k}{for} \PYG{n}{p} \PYG{o+ow}{in} \PYG{n}{PROGRAMS}\PYG{p}{]}
+        \PYG{n}{program\PYGZus{}id}\PYG{p}{,} \PYG{n}{\PYGZus{}}\PYG{p}{,} \PYG{n}{\PYGZus{}}\PYG{p}{,} \PYG{n}{enrollment\PYGZus{}code}\PYG{p}{,} \PYG{n}{\PYGZus{}}\PYG{p}{,} \PYG{n}{\PYGZus{}} \PYG{o}{=} \PYG{n+nb+bp}{self}\PYG{o}{.}\PYG{n}{rng}\PYG{o}{.}\PYG{n}{choices}\PYG{p}{(}\PYG{n}{PROGRAMS}\PYG{p}{,} \PYG{n}{weights}\PYG{o}{=}\PYG{n}{weights}\PYG{p}{,} \PYG{n}{k}\PYG{o}{=}\PYG{l+m+mi}{1}\PYG{p}{)[}\PYG{l+m+mi}{0}\PYG{p}{]}
+
+        \PYG{n}{current\PYGZus{}year} \PYG{o}{=} \PYG{n}{CURRENT\PYGZus{}TERM} \PYG{o}{//} \PYG{l+m+mi}{10}
+        \PYG{n}{admission\PYGZus{}year} \PYG{o}{=} \PYG{n+nb+bp}{self}\PYG{o}{.}\PYG{n}{rng}\PYG{o}{.}\PYG{n}{randint}\PYG{p}{(}\PYG{n}{FIRST\PYGZus{}ADMISSION\PYGZus{}YEAR}\PYG{p}{,} \PYG{n}{current\PYGZus{}year}\PYG{p}{)}
+        \PYG{n}{admission\PYGZus{}term} \PYG{o}{=} \PYG{n}{admission\PYGZus{}year} \PYG{o}{*} \PYG{l+m+mi}{10} \PYG{o}{+} \PYG{n+nb+bp}{self}\PYG{o}{.}\PYG{n}{rng}\PYG{o}{.}\PYG{n}{choice}\PYG{p}{([}\PYG{l+m+mi}{1}\PYG{p}{,} \PYG{l+m+mi}{2}\PYG{p}{])}
+        \PYG{k}{if} \PYG{n}{admission\PYGZus{}term} \PYG{o}{\PYGZgt{}} \PYG{n}{CURRENT\PYGZus{}TERM}\PYG{p}{:}
+            \PYG{n}{admission\PYGZus{}term} \PYG{o}{=} \PYG{n}{CURRENT\PYGZus{}TERM}
+
+        \PYG{k}{return} \PYG{p}{\PYGZob{}}
+            \PYG{l+s+s2}{\PYGZdq{}student\PYGZus{}id\PYGZdq{}}\PYG{p}{:} \PYG{n}{student\PYGZus{}id}\PYG{p}{,}
+            \PYG{l+s+s2}{\PYGZdq{}enrollment\PYGZus{}number\PYGZdq{}}\PYG{p}{:} \PYG{n+nb+bp}{self}\PYG{o}{.}\PYG{n}{\PYGZus{}enrollment\PYGZus{}number}\PYG{p}{(}\PYG{n}{admission\PYGZus{}year}\PYG{p}{,} \PYG{n}{enrollment\PYGZus{}code}\PYG{p}{),}
+            \PYG{l+s+s2}{\PYGZdq{}first\PYGZus{}name\PYGZdq{}}\PYG{p}{:} \PYG{n+nb+bp}{self}\PYG{o}{.}\PYG{n}{rng}\PYG{o}{.}\PYG{n}{choice}\PYG{p}{(}\PYG{n}{FIRST\PYGZus{}NAMES}\PYG{p}{),}
+            \PYG{l+s+s2}{\PYGZdq{}paternal\PYGZus{}surname\PYGZdq{}}\PYG{p}{:} \PYG{n+nb+bp}{self}\PYG{o}{.}\PYG{n}{rng}\PYG{o}{.}\PYG{n}{choice}\PYG{p}{(}\PYG{n}{LAST\PYGZus{}NAMES}\PYG{p}{),}
+            \PYG{l+s+s2}{\PYGZdq{}maternal\PYGZus{}surname\PYGZdq{}}\PYG{p}{:} \PYG{n+nb+bp}{self}\PYG{o}{.}\PYG{n}{rng}\PYG{o}{.}\PYG{n}{choice}\PYG{p}{(}\PYG{n}{LAST\PYGZus{}NAMES}\PYG{p}{),}
+            \PYG{l+s+s2}{\PYGZdq{}program\PYGZus{}id\PYGZdq{}}\PYG{p}{:} \PYG{n}{program\PYGZus{}id}\PYG{p}{,}
+            \PYG{l+s+s2}{\PYGZdq{}admission\PYGZus{}term\PYGZdq{}}\PYG{p}{:} \PYG{n}{admission\PYGZus{}term}\PYG{p}{,}
+        \PYG{p}{\PYGZcb{}}
+
+
+\PYG{c+c1}{\PYGZsh{} \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}}
+\PYG{c+c1}{\PYGZsh{} Generacion del historial academico (academic\PYGZus{}record) de un alumno}
+\PYG{c+c1}{\PYGZsh{} \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}}
+
+\PYG{k}{def}\PYG{+w}{ }\PYG{n+nf}{generate\PYGZus{}grade}\PYG{p}{(}\PYG{n}{rng}\PYG{p}{:} \PYG{n}{random}\PYG{o}{.}\PYG{n}{Random}\PYG{p}{)} \PYG{o}{\PYGZhy{}\PYGZgt{}} \PYG{n+nb}{int}\PYG{p}{:}
+    \PYG{n}{values} \PYG{o}{=} \PYG{n+nb}{list}\PYG{p}{(}\PYG{n}{GRADE\PYGZus{}WEIGHTS}\PYG{o}{.}\PYG{n}{keys}\PYG{p}{())}
+    \PYG{n}{weights} \PYG{o}{=} \PYG{n+nb}{list}\PYG{p}{(}\PYG{n}{GRADE\PYGZus{}WEIGHTS}\PYG{o}{.}\PYG{n}{values}\PYG{p}{())}
+    \PYG{k}{return} \PYG{n}{rng}\PYG{o}{.}\PYG{n}{choices}\PYG{p}{(}\PYG{n}{values}\PYG{p}{,} \PYG{n}{weights}\PYG{o}{=}\PYG{n}{weights}\PYG{p}{,} \PYG{n}{k}\PYG{o}{=}\PYG{l+m+mi}{1}\PYG{p}{)[}\PYG{l+m+mi}{0}\PYG{p}{]}
+
+
+\PYG{k}{def}\PYG{+w}{ }\PYG{n+nf}{generate\PYGZus{}history}\PYG{p}{(}\PYG{n}{rng}\PYG{p}{:} \PYG{n}{random}\PYG{o}{.}\PYG{n}{Random}\PYG{p}{,} \PYG{n}{student}\PYG{p}{:} \PYG{n+nb}{dict}\PYG{p}{,} \PYG{n}{next\PYGZus{}record\PYGZus{}id}\PYG{p}{):}
+\PYG{+w}{    }\PYG{l+s+sd}{\PYGZdq{}\PYGZdq{}\PYGZdq{}}
+\PYG{l+s+sd}{    Regresa una lista de tuplas (record\PYGZus{}id, student\PYGZus{}id, course\PYGZus{}id, term\PYGZus{}code,}
+\PYG{l+s+sd}{    evaluation\PYGZus{}type, grade) para un alumno.}
+
+\PYG{l+s+sd}{    Reglas de la simulacion:}
+\PYG{l+s+sd}{    \PYGZhy{} Solo cursa materias del mapa curricular de su carrera.}
+\PYG{l+s+sd}{    \PYGZhy{} En su k\PYGZhy{}esimo periodo inscrito, el alumno solo puede cursar materias}
+\PYG{l+s+sd}{      de los semestres 1..k de ese mapa (nunca adelanta materias).}
+\PYG{l+s+sd}{    \PYGZhy{} Primero toma lo pendiente o reprobado de semestres anteriores y luego}
+\PYG{l+s+sd}{      completa su carga con materias de su semestre actual.}
+\PYG{l+s+sd}{    \PYGZhy{} Si reprueba la ordinaria, puede presentar extraordinario o ETS en el}
+\PYG{l+s+sd}{      mismo periodo; si tampoco aprueba, la vuelve a cursar despues.}
+\PYG{l+s+sd}{    \PYGZhy{} Termina cuando aprueba todo el plan, cuando deja de inscribirse, al}
+\PYG{l+s+sd}{      llegar al plazo maximo o al ultimo periodo con calificaciones.}
+
+\PYG{l+s+sd}{    next\PYGZus{}record\PYGZus{}id: funcion sin argumentos que regresa el siguiente id}
+\PYG{l+s+sd}{    global disponible, para que record\PYGZus{}id no se repita entre alumnos.}
+\PYG{l+s+sd}{    \PYGZdq{}\PYGZdq{}\PYGZdq{}}
+    \PYG{n}{records} \PYG{o}{=} \PYG{p}{[]}
+    \PYG{n}{passed\PYGZus{}courses} \PYG{o}{=} \PYG{n+nb}{set}\PYG{p}{()}
+    \PYG{n}{term} \PYG{o}{=} \PYG{n}{student}\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}admission\PYGZus{}term\PYGZdq{}}\PYG{p}{]}
+    \PYG{n}{student\PYGZus{}id} \PYG{o}{=} \PYG{n}{student}\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}student\PYGZus{}id\PYGZdq{}}\PYG{p}{]}
+    \PYG{c+c1}{\PYGZsh{} Solo se usan las materias de la carrera del alumno.}
+    \PYG{n}{program\PYGZus{}courses} \PYG{o}{=} \PYG{n}{COURSES\PYGZus{}BY\PYGZus{}PROGRAM}\PYG{p}{[}\PYG{n}{student}\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}program\PYGZus{}id\PYGZdq{}}\PYG{p}{]]}
+    \PYG{n}{plan\PYGZus{}semesters} \PYG{o}{=} \PYG{n}{PLAN\PYGZus{}SEMESTERS}\PYG{p}{[}\PYG{n}{student}\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}program\PYGZus{}id\PYGZdq{}}\PYG{p}{]]}
+
+    \PYG{c+c1}{\PYGZsh{} Con baja probabilidad el alumno trae una equivalencia o revalidacion}
+    \PYG{c+c1}{\PYGZsh{} (evaluation\PYGZus{}type = 5) de alguna materia de 1er semestre.}
+    \PYG{k}{if} \PYG{n}{rng}\PYG{o}{.}\PYG{n}{random}\PYG{p}{()} \PYG{o}{\PYGZlt{}} \PYG{l+m+mf}{0.06} \PYG{o+ow}{and} \PYG{n}{term} \PYG{o}{\PYGZlt{}=} \PYG{n}{LAST\PYGZus{}GRADED\PYGZus{}TERM}\PYG{p}{:}
+        \PYG{n}{course} \PYG{o}{=} \PYG{n}{rng}\PYG{o}{.}\PYG{n}{choice}\PYG{p}{([}\PYG{n}{c} \PYG{k}{for} \PYG{n}{c} \PYG{o+ow}{in} \PYG{n}{program\PYGZus{}courses} \PYG{k}{if} \PYG{n}{c}\PYG{p}{[}\PYG{l+m+mi}{4}\PYG{p}{]} \PYG{o}{==} \PYG{l+m+mi}{1}\PYG{p}{])}
+        \PYG{n}{records}\PYG{o}{.}\PYG{n}{append}\PYG{p}{((}\PYG{n}{next\PYGZus{}record\PYGZus{}id}\PYG{p}{(),} \PYG{n}{student\PYGZus{}id}\PYG{p}{,} \PYG{n}{course}\PYG{p}{[}\PYG{l+m+mi}{0}\PYG{p}{],} \PYG{n}{term}\PYG{p}{,} \PYG{l+m+mi}{5}\PYG{p}{,} \PYG{n+nb}{max}\PYG{p}{(}\PYG{n}{generate\PYGZus{}grade}\PYG{p}{(}\PYG{n}{rng}\PYG{p}{),} \PYG{l+m+mi}{6}\PYG{p}{)))}
+        \PYG{n}{passed\PYGZus{}courses}\PYG{o}{.}\PYG{n}{add}\PYG{p}{(}\PYG{n}{course}\PYG{p}{[}\PYG{l+m+mi}{0}\PYG{p}{])}
+
+    \PYG{c+c1}{\PYGZsh{} Algunos alumnos llevan menos carga por periodo que otros.}
+    \PYG{n}{usual\PYGZus{}load} \PYG{o}{=} \PYG{n}{rng}\PYG{o}{.}\PYG{n}{choice}\PYG{p}{([}\PYG{l+m+mi}{5}\PYG{p}{,} \PYG{l+m+mi}{6}\PYG{p}{,} \PYG{l+m+mi}{6}\PYG{p}{,} \PYG{l+m+mi}{7}\PYG{p}{,} \PYG{l+m+mi}{7}\PYG{p}{,} \PYG{l+m+mi}{7}\PYG{p}{])}
+
+    \PYG{n}{level} \PYG{o}{=} \PYG{l+m+mi}{1}
+    \PYG{k}{while} \PYG{n}{term} \PYG{o}{\PYGZlt{}=} \PYG{n}{LAST\PYGZus{}GRADED\PYGZus{}TERM} \PYG{o+ow}{and} \PYG{n}{level} \PYG{o}{\PYGZlt{}=} \PYG{n}{MAX\PYGZus{}ACTIVE\PYGZus{}TERMS}\PYG{p}{:}
+        \PYG{k}{if} \PYG{n}{level} \PYG{o}{\PYGZgt{}} \PYG{l+m+mi}{1} \PYG{o+ow}{and} \PYG{n}{rng}\PYG{o}{.}\PYG{n}{random}\PYG{p}{()} \PYG{o}{\PYGZlt{}} \PYG{n}{DROPOUT\PYGZus{}PROBABILITY}\PYG{p}{:}
+            \PYG{k}{break}
+
+        \PYG{c+c1}{\PYGZsh{} Materias que ya puede cursar: pendientes de los semestres 1..level,}
+        \PYG{c+c1}{\PYGZsh{} ordenadas para que primero salgan las de semestres anteriores.}
+        \PYG{n}{max\PYGZus{}semester} \PYG{o}{=} \PYG{n+nb}{min}\PYG{p}{(}\PYG{n}{level}\PYG{p}{,} \PYG{n}{plan\PYGZus{}semesters}\PYG{p}{)}
+        \PYG{n}{candidates} \PYG{o}{=} \PYG{p}{[}\PYG{n}{c} \PYG{k}{for} \PYG{n}{c} \PYG{o+ow}{in} \PYG{n}{program\PYGZus{}courses} \PYG{k}{if} \PYG{n}{c}\PYG{p}{[}\PYG{l+m+mi}{0}\PYG{p}{]} \PYG{o+ow}{not} \PYG{o+ow}{in} \PYG{n}{passed\PYGZus{}courses} \PYG{o+ow}{and} \PYG{n}{c}\PYG{p}{[}\PYG{l+m+mi}{4}\PYG{p}{]} \PYG{o}{\PYGZlt{}=} \PYG{n}{max\PYGZus{}semester}\PYG{p}{]}
+        \PYG{k}{if} \PYG{o+ow}{not} \PYG{n}{candidates} \PYG{o+ow}{and} \PYG{n+nb}{len}\PYG{p}{(}\PYG{n}{passed\PYGZus{}courses}\PYG{p}{)} \PYG{o}{==} \PYG{n+nb}{len}\PYG{p}{(}\PYG{n}{program\PYGZus{}courses}\PYG{p}{):}
+            \PYG{k}{break}  \PYG{c+c1}{\PYGZsh{} ya aprobo todo el plan}
+        \PYG{n}{candidates}\PYG{o}{.}\PYG{n}{sort}\PYG{p}{(}\PYG{n}{key}\PYG{o}{=}\PYG{k}{lambda} \PYG{n}{c}\PYG{p}{:} \PYG{p}{(}\PYG{n}{c}\PYG{p}{[}\PYG{l+m+mi}{4}\PYG{p}{],} \PYG{n}{rng}\PYG{o}{.}\PYG{n}{random}\PYG{p}{()))}
+        \PYG{n}{load} \PYG{o}{=} \PYG{n+nb}{max}\PYG{p}{(}\PYG{l+m+mi}{3}\PYG{p}{,} \PYG{n}{usual\PYGZus{}load} \PYG{o}{+} \PYG{n}{rng}\PYG{o}{.}\PYG{n}{choice}\PYG{p}{([}\PYG{o}{\PYGZhy{}}\PYG{l+m+mi}{1}\PYG{p}{,} \PYG{l+m+mi}{0}\PYG{p}{,} \PYG{l+m+mi}{0}\PYG{p}{,} \PYG{l+m+mi}{0}\PYG{p}{]))}
+        \PYG{n}{chosen} \PYG{o}{=} \PYG{n}{candidates}\PYG{p}{[:}\PYG{n}{load}\PYG{p}{]}
+
+        \PYG{k}{for} \PYG{n}{course} \PYG{o+ow}{in} \PYG{n}{chosen}\PYG{p}{:}
+            \PYG{n}{course\PYGZus{}id} \PYG{o}{=} \PYG{n}{course}\PYG{p}{[}\PYG{l+m+mi}{0}\PYG{p}{]}
+            \PYG{n}{grade} \PYG{o}{=} \PYG{n}{generate\PYGZus{}grade}\PYG{p}{(}\PYG{n}{rng}\PYG{p}{)}
+            \PYG{n}{records}\PYG{o}{.}\PYG{n}{append}\PYG{p}{((}\PYG{n}{next\PYGZus{}record\PYGZus{}id}\PYG{p}{(),} \PYG{n}{student\PYGZus{}id}\PYG{p}{,} \PYG{n}{course\PYGZus{}id}\PYG{p}{,} \PYG{n}{term}\PYG{p}{,} \PYG{l+m+mi}{1}\PYG{p}{,} \PYG{n}{grade}\PYG{p}{))}
+            \PYG{k}{if} \PYG{n}{grade} \PYG{o}{\PYGZgt{}=} \PYG{l+m+mi}{6}\PYG{p}{:}
+                \PYG{n}{passed\PYGZus{}courses}\PYG{o}{.}\PYG{n}{add}\PYG{p}{(}\PYG{n}{course\PYGZus{}id}\PYG{p}{)}
+            \PYG{k}{elif} \PYG{n}{rng}\PYG{o}{.}\PYG{n}{random}\PYG{p}{()} \PYG{o}{\PYGZlt{}} \PYG{l+m+mf}{0.70}\PYG{p}{:}
+                \PYG{c+c1}{\PYGZsh{} Reprobo la ordinaria: extraordinario o ETS en el mismo periodo.}
+                \PYG{n}{retake\PYGZus{}type} \PYG{o}{=} \PYG{n}{rng}\PYG{o}{.}\PYG{n}{choice}\PYG{p}{([}\PYG{l+m+mi}{2}\PYG{p}{,} \PYG{l+m+mi}{2}\PYG{p}{,} \PYG{l+m+mi}{2}\PYG{p}{,} \PYG{l+m+mi}{3}\PYG{p}{,} \PYG{l+m+mi}{4}\PYG{p}{])}
+                \PYG{n}{retake\PYGZus{}grade} \PYG{o}{=} \PYG{n}{generate\PYGZus{}grade}\PYG{p}{(}\PYG{n}{rng}\PYG{p}{)}
+                \PYG{c+c1}{\PYGZsh{} Sesgamos un poco la recuperacion hacia aprobar.}
+                \PYG{k}{if} \PYG{n}{retake\PYGZus{}grade} \PYG{o}{\PYGZlt{}} \PYG{l+m+mi}{6} \PYG{o+ow}{and} \PYG{n}{rng}\PYG{o}{.}\PYG{n}{random}\PYG{p}{()} \PYG{o}{\PYGZlt{}} \PYG{l+m+mf}{0.6}\PYG{p}{:}
+                    \PYG{n}{retake\PYGZus{}grade} \PYG{o}{=} \PYG{n}{rng}\PYG{o}{.}\PYG{n}{randint}\PYG{p}{(}\PYG{l+m+mi}{6}\PYG{p}{,} \PYG{l+m+mi}{9}\PYG{p}{)}
+                \PYG{n}{records}\PYG{o}{.}\PYG{n}{append}\PYG{p}{((}\PYG{n}{next\PYGZus{}record\PYGZus{}id}\PYG{p}{(),} \PYG{n}{student\PYGZus{}id}\PYG{p}{,} \PYG{n}{course\PYGZus{}id}\PYG{p}{,} \PYG{n}{term}\PYG{p}{,} \PYG{n}{retake\PYGZus{}type}\PYG{p}{,} \PYG{n}{retake\PYGZus{}grade}\PYG{p}{))}
+                \PYG{k}{if} \PYG{n}{retake\PYGZus{}grade} \PYG{o}{\PYGZgt{}=} \PYG{l+m+mi}{6}\PYG{p}{:}
+                    \PYG{n}{passed\PYGZus{}courses}\PYG{o}{.}\PYG{n}{add}\PYG{p}{(}\PYG{n}{course\PYGZus{}id}\PYG{p}{)}
+
+        \PYG{n}{term} \PYG{o}{=} \PYG{n}{next\PYGZus{}term}\PYG{p}{(}\PYG{n}{term}\PYG{p}{)}
+        \PYG{n}{level} \PYG{o}{+=} \PYG{l+m+mi}{1}
+
+    \PYG{k}{return} \PYG{n}{records}
+
+
+\PYG{c+c1}{\PYGZsh{} \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}}
+\PYG{c+c1}{\PYGZsh{} Emision de SQL}
+\PYG{c+c1}{\PYGZsh{} \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}}
+
+\PYG{n}{SCHEMA\PYGZus{}SQL} \PYG{o}{=} \PYG{l+s+s2}{\PYGZdq{}\PYGZdq{}\PYGZdq{}}\PYG{l+s+se}{\PYGZbs{}}
+\PYG{l+s+s2}{\PYGZhy{}\PYGZhy{} Esquema generado por generate\PYGZus{}synthetic\PYGZus{}data.py (TT 2026\PYGZhy{}B143).}
+\PYG{l+s+s2}{SET NAMES utf8mb4;}
+
+\PYG{l+s+s2}{DROP TABLE IF EXISTS academic\PYGZus{}record;}
+\PYG{l+s+s2}{DROP TABLE IF EXISTS student;}
+\PYG{l+s+s2}{DROP TABLE IF EXISTS course;}
+\PYG{l+s+s2}{DROP TABLE IF EXISTS program;}
+
+\PYG{l+s+s2}{CREATE TABLE program (}
+\PYG{l+s+s2}{  program\PYGZus{}id   INT          NOT NULL,}
+\PYG{l+s+s2}{  program\PYGZus{}code VARCHAR(10)  NOT NULL,}
+\PYG{l+s+s2}{  program\PYGZus{}name VARCHAR(100) NOT NULL,}
+\PYG{l+s+s2}{  CONSTRAINT pk\PYGZus{}program PRIMARY KEY (program\PYGZus{}id),}
+\PYG{l+s+s2}{  CONSTRAINT uq\PYGZus{}program\PYGZus{}code UNIQUE (program\PYGZus{}code)}
+\PYG{l+s+s2}{) ENGINE=InnoDB COMMENT=\PYGZsq{}Programa academico (carrera)\PYGZsq{};}
+
+\PYG{l+s+s2}{CREATE TABLE student (}
+\PYG{l+s+s2}{  student\PYGZus{}id        INT         NOT NULL,}
+\PYG{l+s+s2}{  enrollment\PYGZus{}number BIGINT      NOT NULL COMMENT \PYGZsq{}Boleta\PYGZsq{},}
+\PYG{l+s+s2}{  first\PYGZus{}name        VARCHAR(60) NOT NULL,}
+\PYG{l+s+s2}{  paternal\PYGZus{}surname  VARCHAR(60) NOT NULL,}
+\PYG{l+s+s2}{  maternal\PYGZus{}surname  VARCHAR(60) NOT NULL,}
+\PYG{l+s+s2}{  program\PYGZus{}id        INT         NOT NULL,}
+\PYG{l+s+s2}{  admission\PYGZus{}term    INT         NOT NULL COMMENT \PYGZsq{}Periodo de ingreso: anio*10 + semestre; 20261 = 2026\PYGZhy{}1\PYGZsq{},}
+\PYG{l+s+s2}{  CONSTRAINT pk\PYGZus{}student PRIMARY KEY (student\PYGZus{}id),}
+\PYG{l+s+s2}{  CONSTRAINT uq\PYGZus{}student\PYGZus{}enrollment UNIQUE (enrollment\PYGZus{}number),}
+\PYG{l+s+s2}{  CONSTRAINT fk\PYGZus{}student\PYGZus{}program FOREIGN KEY (program\PYGZus{}id) REFERENCES program (program\PYGZus{}id),}
+\PYG{l+s+s2}{  CONSTRAINT ck\PYGZus{}student\PYGZus{}admission\PYGZus{}term CHECK (admission\PYGZus{}term \PYGZpc{} 10 IN (1, 2))}
+\PYG{l+s+s2}{) ENGINE=InnoDB COMMENT=\PYGZsq{}Alumno\PYGZsq{};}
+
+\PYG{l+s+s2}{CREATE TABLE course (}
+\PYG{l+s+s2}{  course\PYGZus{}id      INT          NOT NULL,}
+\PYG{l+s+s2}{  course\PYGZus{}code    VARCHAR(10)  NOT NULL,}
+\PYG{l+s+s2}{  course\PYGZus{}name    VARCHAR(100) NOT NULL,}
+\PYG{l+s+s2}{  credits\PYGZus{}tenths INT          NOT NULL COMMENT \PYGZsq{}Creditos en decimas: 75 = 7.5\PYGZsq{},}
+\PYG{l+s+s2}{  CONSTRAINT pk\PYGZus{}course PRIMARY KEY (course\PYGZus{}id),}
+\PYG{l+s+s2}{  CONSTRAINT uq\PYGZus{}course\PYGZus{}code UNIQUE (course\PYGZus{}code),}
+\PYG{l+s+s2}{  CONSTRAINT ck\PYGZus{}course\PYGZus{}credits CHECK (credits\PYGZus{}tenths \PYGZgt{} 0)}
+\PYG{l+s+s2}{) ENGINE=InnoDB COMMENT=\PYGZsq{}Unidad de aprendizaje\PYGZsq{};}
+
+\PYG{l+s+s2}{CREATE TABLE academic\PYGZus{}record (}
+\PYG{l+s+s2}{  record\PYGZus{}id       INT     NOT NULL,}
+\PYG{l+s+s2}{  student\PYGZus{}id      INT     NOT NULL,}
+\PYG{l+s+s2}{  course\PYGZus{}id       INT     NOT NULL,}
+\PYG{l+s+s2}{  term\PYGZus{}code       INT     NOT NULL COMMENT \PYGZsq{}Periodo de la evaluacion, mismo formato que admission\PYGZus{}term\PYGZsq{},}
+\PYG{l+s+s2}{  evaluation\PYGZus{}type TINYINT NOT NULL COMMENT \PYGZsq{}1 ordinaria, 2 extraordinaria, 3 ETS, 4 ETS especial, 5 saberes previos/equivalencia\PYGZsq{},}
+\PYG{l+s+s2}{  grade           TINYINT NOT NULL COMMENT \PYGZsq{}Escala registrada 5 a 10; aprobatoria desde 6\PYGZsq{},}
+\PYG{l+s+s2}{  CONSTRAINT pk\PYGZus{}academic\PYGZus{}record PRIMARY KEY (record\PYGZus{}id),}
+\PYG{l+s+s2}{  CONSTRAINT uq\PYGZus{}academic\PYGZus{}record UNIQUE (student\PYGZus{}id, course\PYGZus{}id, term\PYGZus{}code, evaluation\PYGZus{}type),}
+\PYG{l+s+s2}{  CONSTRAINT fk\PYGZus{}record\PYGZus{}student FOREIGN KEY (student\PYGZus{}id) REFERENCES student (student\PYGZus{}id),}
+\PYG{l+s+s2}{  CONSTRAINT fk\PYGZus{}record\PYGZus{}course  FOREIGN KEY (course\PYGZus{}id)  REFERENCES course (course\PYGZus{}id),}
+\PYG{l+s+s2}{  CONSTRAINT ck\PYGZus{}record\PYGZus{}term       CHECK (term\PYGZus{}code \PYGZpc{} 10 IN (1, 2)),}
+\PYG{l+s+s2}{  CONSTRAINT ck\PYGZus{}record\PYGZus{}eval\PYGZus{}type  CHECK (evaluation\PYGZus{}type BETWEEN 1 AND 5),}
+\PYG{l+s+s2}{  CONSTRAINT ck\PYGZus{}record\PYGZus{}grade      CHECK (grade BETWEEN 5 AND 10)}
+\PYG{l+s+s2}{) ENGINE=InnoDB COMMENT=\PYGZsq{}Evaluacion de un alumno en una unidad de aprendizaje, en un periodo y bajo un tipo de evaluacion\PYGZsq{};}
+\PYG{l+s+s2}{\PYGZdq{}\PYGZdq{}\PYGZdq{}}
+
+
+\PYG{k}{def}\PYG{+w}{ }\PYG{n+nf}{sql\PYGZus{}escape}\PYG{p}{(}\PYG{n}{value}\PYG{p}{)} \PYG{o}{\PYGZhy{}\PYGZgt{}} \PYG{n+nb}{str}\PYG{p}{:}
+    \PYG{k}{if} \PYG{n+nb}{isinstance}\PYG{p}{(}\PYG{n}{value}\PYG{p}{,} \PYG{n+nb}{str}\PYG{p}{):}
+        \PYG{k}{return} \PYG{l+s+s2}{\PYGZdq{}\PYGZsq{}\PYGZdq{}} \PYG{o}{+} \PYG{n}{value}\PYG{o}{.}\PYG{n}{replace}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}}\PYG{l+s+se}{\PYGZbs{}\PYGZbs{}}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}}\PYG{l+s+se}{\PYGZbs{}\PYGZbs{}\PYGZbs{}\PYGZbs{}}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}\PYG{o}{.}\PYG{n}{replace}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}\PYGZsq{}\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}}\PYG{l+s+se}{\PYGZbs{}\PYGZbs{}}\PYG{l+s+s2}{\PYGZsq{}\PYGZdq{}}\PYG{p}{)} \PYG{o}{+} \PYG{l+s+s2}{\PYGZdq{}\PYGZsq{}\PYGZdq{}}
+    \PYG{k}{return} \PYG{n+nb}{str}\PYG{p}{(}\PYG{n}{value}\PYG{p}{)}
+
+
+\PYG{k}{def}\PYG{+w}{ }\PYG{n+nf}{emit\PYGZus{}inserts}\PYG{p}{(}\PYG{n}{file}\PYG{p}{,} \PYG{n}{table}\PYG{p}{:} \PYG{n+nb}{str}\PYG{p}{,} \PYG{n}{columns}\PYG{p}{,} \PYG{n}{rows}\PYG{p}{,} \PYG{n}{batch\PYGZus{}size}\PYG{p}{:} \PYG{n+nb}{int}\PYG{p}{):}
+\PYG{+w}{    }\PYG{l+s+sd}{\PYGZdq{}\PYGZdq{}\PYGZdq{}Escribe INSERTs de varias filas, en lotes de batch\PYGZus{}size.\PYGZdq{}\PYGZdq{}\PYGZdq{}}
+    \PYG{k}{if} \PYG{o+ow}{not} \PYG{n}{rows}\PYG{p}{:}
+        \PYG{k}{return}
+    \PYG{n}{cols} \PYG{o}{=} \PYG{l+s+s2}{\PYGZdq{}, \PYGZdq{}}\PYG{o}{.}\PYG{n}{join}\PYG{p}{(}\PYG{n}{columns}\PYG{p}{)}
+    \PYG{k}{for} \PYG{n}{start} \PYG{o+ow}{in} \PYG{n+nb}{range}\PYG{p}{(}\PYG{l+m+mi}{0}\PYG{p}{,} \PYG{n+nb}{len}\PYG{p}{(}\PYG{n}{rows}\PYG{p}{),} \PYG{n}{batch\PYGZus{}size}\PYG{p}{):}
+        \PYG{n}{chunk} \PYG{o}{=} \PYG{n}{rows}\PYG{p}{[}\PYG{n}{start}\PYG{p}{:}\PYG{n}{start} \PYG{o}{+} \PYG{n}{batch\PYGZus{}size}\PYG{p}{]}
+        \PYG{n}{file}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}INSERT INTO }\PYG{l+s+si}{\PYGZob{}}\PYG{n}{table}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{ (}\PYG{l+s+si}{\PYGZob{}}\PYG{n}{cols}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{) VALUES}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+        \PYG{n}{lines} \PYG{o}{=} \PYG{p}{[]}
+        \PYG{k}{for} \PYG{n}{row} \PYG{o+ow}{in} \PYG{n}{chunk}\PYG{p}{:}
+            \PYG{n}{values} \PYG{o}{=} \PYG{l+s+s2}{\PYGZdq{}, \PYGZdq{}}\PYG{o}{.}\PYG{n}{join}\PYG{p}{(}\PYG{n}{sql\PYGZus{}escape}\PYG{p}{(}\PYG{n}{v}\PYG{p}{)} \PYG{k}{for} \PYG{n}{v} \PYG{o+ow}{in} \PYG{n}{row}\PYG{p}{)}
+            \PYG{n}{lines}\PYG{o}{.}\PYG{n}{append}\PYG{p}{(}\PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}  (}\PYG{l+s+si}{\PYGZob{}}\PYG{n}{values}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{)\PYGZdq{}}\PYG{p}{)}
+        \PYG{n}{file}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{},}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{o}{.}\PYG{n}{join}\PYG{p}{(}\PYG{n}{lines}\PYG{p}{))}
+        \PYG{n}{file}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{};}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+
+
+\PYG{k}{def}\PYG{+w}{ }\PYG{n+nf}{main}\PYG{p}{():}
+    \PYG{n}{sizes} \PYG{o}{=} \PYG{p}{\PYGZob{}}\PYG{l+s+s2}{\PYGZdq{}small\PYGZdq{}}\PYG{p}{:} \PYG{l+m+mi}{500}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}medium\PYGZdq{}}\PYG{p}{:} \PYG{l+m+mi}{1000}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}large\PYGZdq{}}\PYG{p}{:} \PYG{l+m+mi}{2000}\PYG{p}{\PYGZcb{}}
+
+    \PYG{n}{parser} \PYG{o}{=} \PYG{n}{argparse}\PYG{o}{.}\PYG{n}{ArgumentParser}\PYG{p}{(}
+        \PYG{n}{description}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}Genera datos sinteticos para el esquema academico del TT 2026\PYGZhy{}B143.\PYGZdq{}}
+    \PYG{p}{)}
+    \PYG{n}{size\PYGZus{}group} \PYG{o}{=} \PYG{n}{parser}\PYG{o}{.}\PYG{n}{add\PYGZus{}mutually\PYGZus{}exclusive\PYGZus{}group}\PYG{p}{()}
+    \PYG{n}{size\PYGZus{}group}\PYG{o}{.}\PYG{n}{add\PYGZus{}argument}\PYG{p}{(}
+        \PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{}size\PYGZdq{}}\PYG{p}{,} \PYG{n}{choices}\PYG{o}{=}\PYG{n}{sizes}\PYG{o}{.}\PYG{n}{keys}\PYG{p}{(),} \PYG{n}{default}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}small\PYGZdq{}}\PYG{p}{,}
+        \PYG{n}{help}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}Tamano predefinido (numero de alumnos). Por defecto: small (500).\PYGZdq{}}\PYG{p}{,}
+    \PYG{p}{)}
+    \PYG{n}{size\PYGZus{}group}\PYG{o}{.}\PYG{n}{add\PYGZus{}argument}\PYG{p}{(}
+        \PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{}students\PYGZdq{}}\PYG{p}{,} \PYG{n+nb}{type}\PYG{o}{=}\PYG{n+nb}{int}\PYG{p}{,}
+        \PYG{n}{help}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}Numero exacto de alumnos (ignora \PYGZhy{}\PYGZhy{}size).\PYGZdq{}}\PYG{p}{,}
+    \PYG{p}{)}
+    \PYG{n}{parser}\PYG{o}{.}\PYG{n}{add\PYGZus{}argument}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{}seed\PYGZdq{}}\PYG{p}{,} \PYG{n+nb}{type}\PYG{o}{=}\PYG{n+nb}{int}\PYG{p}{,} \PYG{n}{default}\PYG{o}{=}\PYG{l+m+mi}{42}\PYG{p}{,} \PYG{n}{help}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}Semilla aleatoria (reproducibilidad). Por defecto: 42.\PYGZdq{}}\PYG{p}{)}
+    \PYG{n}{parser}\PYG{o}{.}\PYG{n}{add\PYGZus{}argument}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{}output\PYGZdq{}}\PYG{p}{,} \PYG{n+nb}{type}\PYG{o}{=}\PYG{n+nb}{str}\PYG{p}{,} \PYG{n}{default}\PYG{o}{=}\PYG{k+kc}{None}\PYG{p}{,} \PYG{n}{help}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}Ruta del archivo .sql de salida.\PYGZdq{}}\PYG{p}{)}
+    \PYG{n}{parser}\PYG{o}{.}\PYG{n}{add\PYGZus{}argument}\PYG{p}{(}
+        \PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{}data\PYGZhy{}only\PYGZdq{}}\PYG{p}{,} \PYG{n}{action}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}store\PYGZus{}true\PYGZdq{}}\PYG{p}{,}
+        \PYG{n}{help}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}No incluye CREATE TABLE; asume que el esquema ya existe y vacia las tablas antes de insertar.\PYGZdq{}}\PYG{p}{,}
+    \PYG{p}{)}
+    \PYG{n}{parser}\PYG{o}{.}\PYG{n}{add\PYGZus{}argument}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{}batch\PYGZhy{}size\PYGZdq{}}\PYG{p}{,} \PYG{n+nb}{type}\PYG{o}{=}\PYG{n+nb}{int}\PYG{p}{,} \PYG{n}{default}\PYG{o}{=}\PYG{l+m+mi}{500}\PYG{p}{,} \PYG{n}{help}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}Filas por sentencia INSERT. Por defecto: 500.\PYGZdq{}}\PYG{p}{)}
+    \PYG{n}{args} \PYG{o}{=} \PYG{n}{parser}\PYG{o}{.}\PYG{n}{parse\PYGZus{}args}\PYG{p}{()}
+
+    \PYG{n}{student\PYGZus{}count} \PYG{o}{=} \PYG{n}{args}\PYG{o}{.}\PYG{n}{students} \PYG{k}{if} \PYG{n}{args}\PYG{o}{.}\PYG{n}{students} \PYG{k}{else} \PYG{n}{sizes}\PYG{p}{[}\PYG{n}{args}\PYG{o}{.}\PYG{n}{size}\PYG{p}{]}
+    \PYG{k}{if} \PYG{n}{student\PYGZus{}count} \PYG{o}{\PYGZlt{}=} \PYG{l+m+mi}{0}\PYG{p}{:}
+        \PYG{n}{sys}\PYG{o}{.}\PYG{n}{exit}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{}students debe ser mayor a 0\PYGZdq{}}\PYG{p}{)}
+
+    \PYG{n}{output} \PYG{o}{=} \PYG{n}{args}\PYG{o}{.}\PYG{n}{output} \PYG{o+ow}{or} \PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}data\PYGZus{}}\PYG{l+s+si}{\PYGZob{}}\PYG{n}{args}\PYG{o}{.}\PYG{n}{size}\PYG{+w}{ }\PYG{k}{if}\PYG{+w}{ }\PYG{o+ow}{not}\PYG{+w}{ }\PYG{n}{args}\PYG{o}{.}\PYG{n}{students}\PYG{+w}{ }\PYG{k}{else}\PYG{+w}{ }\PYG{n}{student\PYGZus{}count}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{.sql\PYGZdq{}}
+
+    \PYG{n}{rng} \PYG{o}{=} \PYG{n}{random}\PYG{o}{.}\PYG{n}{Random}\PYG{p}{(}\PYG{n}{args}\PYG{o}{.}\PYG{n}{seed}\PYG{p}{)}
+    \PYG{n}{student\PYGZus{}generator} \PYG{o}{=} \PYG{n}{StudentGenerator}\PYG{p}{(}\PYG{n}{rng}\PYG{p}{)}
+    \PYG{n}{students} \PYG{o}{=} \PYG{p}{[}\PYG{n}{student\PYGZus{}generator}\PYG{o}{.}\PYG{n}{generate}\PYG{p}{(}\PYG{n}{i}\PYG{p}{)} \PYG{k}{for} \PYG{n}{i} \PYG{o+ow}{in} \PYG{n+nb}{range}\PYG{p}{(}\PYG{l+m+mi}{1}\PYG{p}{,} \PYG{n}{student\PYGZus{}count} \PYG{o}{+} \PYG{l+m+mi}{1}\PYG{p}{)]}
+
+    \PYG{c+c1}{\PYGZsh{} Contador global para que record\PYGZus{}id sea unico en toda la tabla.}
+    \PYG{n}{record\PYGZus{}counter} \PYG{o}{=} \PYG{p}{\PYGZob{}}\PYG{l+s+s2}{\PYGZdq{}n\PYGZdq{}}\PYG{p}{:} \PYG{l+m+mi}{0}\PYG{p}{\PYGZcb{}}
+
+    \PYG{k}{def}\PYG{+w}{ }\PYG{n+nf}{next\PYGZus{}record\PYGZus{}id}\PYG{p}{():}
+        \PYG{n}{record\PYGZus{}counter}\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}n\PYGZdq{}}\PYG{p}{]} \PYG{o}{+=} \PYG{l+m+mi}{1}
+        \PYG{k}{return} \PYG{n}{record\PYGZus{}counter}\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}n\PYGZdq{}}\PYG{p}{]}
+
+    \PYG{n}{records} \PYG{o}{=} \PYG{p}{[]}
+    \PYG{k}{for} \PYG{n}{student} \PYG{o+ow}{in} \PYG{n}{students}\PYG{p}{:}
+        \PYG{n}{records}\PYG{o}{.}\PYG{n}{extend}\PYG{p}{(}\PYG{n}{generate\PYGZus{}history}\PYG{p}{(}\PYG{n}{rng}\PYG{p}{,} \PYG{n}{student}\PYG{p}{,} \PYG{n}{next\PYGZus{}record\PYGZus{}id}\PYG{p}{))}
+
+    \PYG{k}{with} \PYG{n+nb}{open}\PYG{p}{(}\PYG{n}{output}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}w\PYGZdq{}}\PYG{p}{,} \PYG{n}{encoding}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}utf\PYGZhy{}8\PYGZdq{}}\PYG{p}{)} \PYG{k}{as} \PYG{n}{f}\PYG{p}{:}
+        \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}
+            \PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{} Generado por generate\PYGZus{}synthetic\PYGZus{}data.py el }\PYG{l+s+si}{\PYGZob{}}\PYG{n}{datetime}\PYG{o}{.}\PYG{n}{now}\PYG{p}{()}\PYG{l+s+si}{:}\PYG{l+s+s2}{\PYGZpc{}Y\PYGZhy{}\PYGZpc{}m\PYGZhy{}\PYGZpc{}d \PYGZpc{}H:\PYGZpc{}M}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}
+            \PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{} Tamano: }\PYG{l+s+si}{\PYGZob{}}\PYG{n}{args}\PYG{o}{.}\PYG{n}{size}\PYG{+w}{ }\PYG{k}{if}\PYG{+w}{ }\PYG{o+ow}{not}\PYG{+w}{ }\PYG{n}{args}\PYG{o}{.}\PYG{n}{students}\PYG{+w}{ }\PYG{k}{else}\PYG{+w}{ }\PYG{l+s+s1}{\PYGZsq{}personalizado\PYGZsq{}}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{ \PYGZdq{}}
+            \PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}(}\PYG{l+s+si}{\PYGZob{}}\PYG{n}{student\PYGZus{}count}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{ alumnos) | semilla=}\PYG{l+s+si}{\PYGZob{}}\PYG{n}{args}\PYG{o}{.}\PYG{n}{seed}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}
+            \PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{} Materias: ISC con el mapa real del plan 2020 (ESCOM); IIA, LCD, ITI e ICS con planes inventados}\PYG{l+s+se}{\PYGZbs{}n\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}
+        \PYG{p}{)}
+        \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}SET NAMES utf8mb4;}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+        \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}SET FOREIGN\PYGZus{}KEY\PYGZus{}CHECKS = 0;}\PYG{l+s+se}{\PYGZbs{}n\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+
+        \PYG{k}{if} \PYG{o+ow}{not} \PYG{n}{args}\PYG{o}{.}\PYG{n}{data\PYGZus{}only}\PYG{p}{:}
+            \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{n}{SCHEMA\PYGZus{}SQL}\PYG{p}{)}
+            \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+        \PYG{k}{else}\PYG{p}{:}
+            \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{} (\PYGZhy{}\PYGZhy{}data\PYGZhy{}only: se asume que las tablas ya existen)}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+            \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}TRUNCATE TABLE academic\PYGZus{}record;}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+            \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}TRUNCATE TABLE student;}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+            \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}TRUNCATE TABLE course;}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+            \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}TRUNCATE TABLE program;}\PYG{l+s+se}{\PYGZbs{}n\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+
+        \PYG{n}{emit\PYGZus{}inserts}\PYG{p}{(}
+            \PYG{n}{f}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}program\PYGZdq{}}\PYG{p}{,} \PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}program\PYGZus{}id\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}program\PYGZus{}code\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}program\PYGZus{}name\PYGZdq{}}\PYG{p}{],}
+            \PYG{p}{[(}\PYG{n}{p}\PYG{p}{[}\PYG{l+m+mi}{0}\PYG{p}{],} \PYG{n}{p}\PYG{p}{[}\PYG{l+m+mi}{1}\PYG{p}{],} \PYG{n}{p}\PYG{p}{[}\PYG{l+m+mi}{2}\PYG{p}{])} \PYG{k}{for} \PYG{n}{p} \PYG{o+ow}{in} \PYG{n}{PROGRAMS}\PYG{p}{],} \PYG{n}{args}\PYG{o}{.}\PYG{n}{batch\PYGZus{}size}\PYG{p}{,}
+        \PYG{p}{)}
+        \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+        \PYG{n}{emit\PYGZus{}inserts}\PYG{p}{(}
+            \PYG{n}{f}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}course\PYGZdq{}}\PYG{p}{,} \PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}course\PYGZus{}id\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}course\PYGZus{}code\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}course\PYGZus{}name\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}credits\PYGZus{}tenths\PYGZdq{}}\PYG{p}{],}
+            \PYG{p}{[(}\PYG{n}{c}\PYG{p}{[}\PYG{l+m+mi}{0}\PYG{p}{],} \PYG{n}{c}\PYG{p}{[}\PYG{l+m+mi}{1}\PYG{p}{],} \PYG{n}{c}\PYG{p}{[}\PYG{l+m+mi}{2}\PYG{p}{],} \PYG{n}{c}\PYG{p}{[}\PYG{l+m+mi}{3}\PYG{p}{])} \PYG{k}{for} \PYG{n}{c} \PYG{o+ow}{in} \PYG{n}{COURSES}\PYG{p}{],} \PYG{n}{args}\PYG{o}{.}\PYG{n}{batch\PYGZus{}size}\PYG{p}{,}
+        \PYG{p}{)}
+        \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+        \PYG{n}{emit\PYGZus{}inserts}\PYG{p}{(}
+            \PYG{n}{f}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}student\PYGZdq{}}\PYG{p}{,}
+            \PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}student\PYGZus{}id\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}enrollment\PYGZus{}number\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}first\PYGZus{}name\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}paternal\PYGZus{}surname\PYGZdq{}}\PYG{p}{,}
+             \PYG{l+s+s2}{\PYGZdq{}maternal\PYGZus{}surname\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}program\PYGZus{}id\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}admission\PYGZus{}term\PYGZdq{}}\PYG{p}{],}
+            \PYG{p}{[(}\PYG{n}{s}\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}student\PYGZus{}id\PYGZdq{}}\PYG{p}{],} \PYG{n}{s}\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}enrollment\PYGZus{}number\PYGZdq{}}\PYG{p}{],} \PYG{n}{s}\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}first\PYGZus{}name\PYGZdq{}}\PYG{p}{],} \PYG{n}{s}\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}paternal\PYGZus{}surname\PYGZdq{}}\PYG{p}{],}
+              \PYG{n}{s}\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}maternal\PYGZus{}surname\PYGZdq{}}\PYG{p}{],} \PYG{n}{s}\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}program\PYGZus{}id\PYGZdq{}}\PYG{p}{],} \PYG{n}{s}\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}admission\PYGZus{}term\PYGZdq{}}\PYG{p}{])} \PYG{k}{for} \PYG{n}{s} \PYG{o+ow}{in} \PYG{n}{students}\PYG{p}{],}
+            \PYG{n}{args}\PYG{o}{.}\PYG{n}{batch\PYGZus{}size}\PYG{p}{,}
+        \PYG{p}{)}
+        \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+        \PYG{n}{emit\PYGZus{}inserts}\PYG{p}{(}
+            \PYG{n}{f}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}academic\PYGZus{}record\PYGZdq{}}\PYG{p}{,}
+            \PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}record\PYGZus{}id\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}student\PYGZus{}id\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}course\PYGZus{}id\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}term\PYGZus{}code\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}evaluation\PYGZus{}type\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}grade\PYGZdq{}}\PYG{p}{],}
+            \PYG{n}{records}\PYG{p}{,} \PYG{n}{args}\PYG{o}{.}\PYG{n}{batch\PYGZus{}size}\PYG{p}{,}
+        \PYG{p}{)}
+        \PYG{n}{f}\PYG{o}{.}\PYG{n}{write}\PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{SET FOREIGN\PYGZus{}KEY\PYGZus{}CHECKS = 1;}\PYG{l+s+se}{\PYGZbs{}n}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+
+    \PYG{n+nb}{print}\PYG{p}{(}\PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}Listo: }\PYG{l+s+si}{\PYGZob{}}\PYG{n}{output}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+    \PYG{n+nb}{print}\PYG{p}{(}\PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}  Alumnos:              }\PYG{l+s+si}{\PYGZob{}}\PYG{n+nb}{len}\PYG{p}{(}\PYG{n}{students}\PYG{p}{)}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+    \PYG{n+nb}{print}\PYG{p}{(}\PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}  Registros academicos: }\PYG{l+s+si}{\PYGZob{}}\PYG{n+nb}{len}\PYG{p}{(}\PYG{n}{records}\PYG{p}{)}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+    \PYG{n+nb}{print}\PYG{p}{(}\PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}  Programas:            }\PYG{l+s+si}{\PYGZob{}}\PYG{n+nb}{len}\PYG{p}{(}\PYG{n}{PROGRAMS}\PYG{p}{)}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+    \PYG{n+nb}{print}\PYG{p}{(}\PYG{l+s+sa}{f}\PYG{l+s+s2}{\PYGZdq{}  Materias:             }\PYG{l+s+si}{\PYGZob{}}\PYG{n+nb}{len}\PYG{p}{(}\PYG{n}{COURSES}\PYG{p}{)}\PYG{l+s+si}{\PYGZcb{}}\PYG{l+s+s2}{\PYGZdq{}}\PYG{p}{)}
+
+
+\PYG{k}{if} \PYG{n+nv+vm}{\PYGZus{}\PYGZus{}name\PYGZus{}\PYGZus{}} \PYG{o}{==} \PYG{l+s+s2}{\PYGZdq{}\PYGZus{}\PYGZus{}main\PYGZus{}\PYGZus{}\PYGZdq{}}\PYG{p}{:}
+    \PYG{n}{main}\PYG{p}{()}
+\end{MintedVerbatim}

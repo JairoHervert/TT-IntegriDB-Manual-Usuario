@@ -1,0 +1,50 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+\PYG{c+c1}{\PYGZhy{}\PYGZhy{} =========================================================}
+\PYG{c+c1}{\PYGZhy{}\PYGZhy{} Consultas de ejemplo}
+\PYG{c+c1}{\PYGZhy{}\PYGZhy{} =========================================================}
+
+\PYG{c+c1}{\PYGZhy{}\PYGZhy{} 1. Selección y proyección}
+\PYG{k}{SELECT}\PYG{+w}{ }\PYG{n}{IdPedido}\PYG{p}{,}\PYG{+w}{ }\PYG{n}{Total}
+\PYG{k}{FROM}\PYG{+w}{ }\PYG{n}{PEDIDO}
+\PYG{k}{WHERE}\PYG{+w}{ }\PYG{n}{Total}\PYG{+w}{ }\PYG{o}{\PYGZgt{}}\PYG{+w}{ }\PYG{l+m+mi}{700}\PYG{p}{.}\PYG{l+m+mi}{00}
+\PYG{k}{ORDER}\PYG{+w}{ }\PYG{k}{BY}\PYG{+w}{ }\PYG{n}{IdPedido}\PYG{p}{;}
+
+\PYG{c+c1}{\PYGZhy{}\PYGZhy{} 2. Reunión de tablas con INNER JOIN}
+\PYG{k}{SELECT}\PYG{+w}{ }\PYG{n}{P}\PYG{p}{.}\PYG{n}{IdPedido}\PYG{p}{,}\PYG{+w}{ }\PYG{k}{C}\PYG{p}{.}\PYG{n}{Nombre}\PYG{p}{,}\PYG{+w}{ }\PYG{n}{P}\PYG{p}{.}\PYG{n}{FechaPedido}\PYG{p}{,}\PYG{+w}{ }\PYG{n}{P}\PYG{p}{.}\PYG{n}{Total}
+\PYG{k}{FROM}\PYG{+w}{ }\PYG{n}{PEDIDO}\PYG{+w}{ }\PYG{k}{AS}\PYG{+w}{ }\PYG{n}{P}
+\PYG{k}{INNER}\PYG{+w}{ }\PYG{k}{JOIN}\PYG{+w}{ }\PYG{n}{CLIENTE}\PYG{+w}{ }\PYG{k}{AS}\PYG{+w}{ }\PYG{k}{C}
+\PYG{+w}{    }\PYG{k}{ON}\PYG{+w}{ }\PYG{n}{P}\PYG{p}{.}\PYG{n}{IdCliente}\PYG{+w}{ }\PYG{o}{=}\PYG{+w}{ }\PYG{k}{C}\PYG{p}{.}\PYG{n}{IdCliente}
+\PYG{k}{ORDER}\PYG{+w}{ }\PYG{k}{BY}\PYG{+w}{ }\PYG{n}{P}\PYG{p}{.}\PYG{n}{IdPedido}\PYG{p}{;}
+
+\PYG{c+c1}{\PYGZhy{}\PYGZhy{} 3. Funciones de agregación}
+\PYG{k}{SELECT}\PYG{+w}{ }\PYG{k}{C}\PYG{p}{.}\PYG{n}{Nombre}\PYG{p}{,}
+\PYG{+w}{       }\PYG{k}{COUNT}\PYG{p}{(}\PYG{o}{*}\PYG{p}{)}\PYG{+w}{ }\PYG{k}{AS}\PYG{+w}{ }\PYG{n}{NumPedidos}\PYG{p}{,}
+\PYG{+w}{       }\PYG{n}{ROUND}\PYG{p}{(}\PYG{k}{AVG}\PYG{p}{(}\PYG{n}{P}\PYG{p}{.}\PYG{n}{Total}\PYG{p}{),}\PYG{+w}{ }\PYG{l+m+mi}{2}\PYG{p}{)}\PYG{+w}{ }\PYG{k}{AS}\PYG{+w}{ }\PYG{n}{PromedioPedido}
+\PYG{k}{FROM}\PYG{+w}{ }\PYG{n}{CLIENTE}\PYG{+w}{ }\PYG{k}{AS}\PYG{+w}{ }\PYG{k}{C}
+\PYG{k}{INNER}\PYG{+w}{ }\PYG{k}{JOIN}\PYG{+w}{ }\PYG{n}{PEDIDO}\PYG{+w}{ }\PYG{k}{AS}\PYG{+w}{ }\PYG{n}{P}
+\PYG{+w}{    }\PYG{k}{ON}\PYG{+w}{ }\PYG{k}{C}\PYG{p}{.}\PYG{n}{IdCliente}\PYG{+w}{ }\PYG{o}{=}\PYG{+w}{ }\PYG{n}{P}\PYG{p}{.}\PYG{n}{IdCliente}
+\PYG{k}{GROUP}\PYG{+w}{ }\PYG{k}{BY}\PYG{+w}{ }\PYG{k}{C}\PYG{p}{.}\PYG{n}{Nombre}
+\PYG{k}{HAVING}\PYG{+w}{ }\PYG{k}{COUNT}\PYG{p}{(}\PYG{o}{*}\PYG{p}{)}\PYG{+w}{ }\PYG{o}{\PYGZgt{}}\PYG{+w}{ }\PYG{l+m+mi}{1}
+\PYG{k}{ORDER}\PYG{+w}{ }\PYG{k}{BY}\PYG{+w}{ }\PYG{k}{C}\PYG{p}{.}\PYG{n}{Nombre}\PYG{p}{;}
+
+\PYG{c+c1}{\PYGZhy{}\PYGZhy{} 4. Condiciones de rango multidimensional}
+\PYG{k}{SELECT}\PYG{+w}{ }\PYG{n}{IdPedido}\PYG{p}{,}\PYG{+w}{ }\PYG{n}{FechaPedido}\PYG{p}{,}\PYG{+w}{ }\PYG{n}{Total}
+\PYG{k}{FROM}\PYG{+w}{ }\PYG{n}{PEDIDO}
+\PYG{k}{WHERE}\PYG{+w}{ }\PYG{n}{FechaPedido}\PYG{+w}{ }\PYG{k}{BETWEEN}\PYG{+w}{ }\PYG{l+s+s1}{\PYGZsq{}2026\PYGZhy{}03\PYGZhy{}01\PYGZsq{}}\PYG{+w}{ }\PYG{k}{AND}\PYG{+w}{ }\PYG{l+s+s1}{\PYGZsq{}2026\PYGZhy{}03\PYGZhy{}12\PYGZsq{}}
+\PYG{+w}{  }\PYG{k}{AND}\PYG{+w}{ }\PYG{n}{Total}\PYG{+w}{ }\PYG{k}{BETWEEN}\PYG{+w}{ }\PYG{l+m+mi}{700}\PYG{p}{.}\PYG{l+m+mi}{00}\PYG{+w}{ }\PYG{k}{AND}\PYG{+w}{ }\PYG{l+m+mi}{1300}\PYG{p}{.}\PYG{l+m+mi}{00}
+\PYG{k}{ORDER}\PYG{+w}{ }\PYG{k}{BY}\PYG{+w}{ }\PYG{n}{IdPedido}\PYG{p}{;}
+
+\PYG{c+c1}{\PYGZhy{}\PYGZhy{} 5. Subconsultas anidadas}
+\PYG{k}{SELECT}\PYG{+w}{ }\PYG{k}{C}\PYG{p}{.}\PYG{n}{Nombre}
+\PYG{k}{FROM}\PYG{+w}{ }\PYG{n}{CLIENTE}\PYG{+w}{ }\PYG{k}{AS}\PYG{+w}{ }\PYG{k}{C}
+\PYG{k}{WHERE}\PYG{+w}{ }\PYG{k}{C}\PYG{p}{.}\PYG{n}{IdCliente}\PYG{+w}{ }\PYG{k}{IN}\PYG{+w}{ }\PYG{p}{(}
+\PYG{+w}{    }\PYG{k}{SELECT}\PYG{+w}{ }\PYG{n}{P}\PYG{p}{.}\PYG{n}{IdCliente}
+\PYG{+w}{    }\PYG{k}{FROM}\PYG{+w}{ }\PYG{n}{PEDIDO}\PYG{+w}{ }\PYG{k}{AS}\PYG{+w}{ }\PYG{n}{P}
+\PYG{+w}{    }\PYG{k}{GROUP}\PYG{+w}{ }\PYG{k}{BY}\PYG{+w}{ }\PYG{n}{P}\PYG{p}{.}\PYG{n}{IdCliente}
+\PYG{+w}{    }\PYG{k}{HAVING}\PYG{+w}{ }\PYG{k}{SUM}\PYG{p}{(}\PYG{n}{P}\PYG{p}{.}\PYG{n}{Total}\PYG{p}{)}\PYG{+w}{ }\PYG{o}{\PYGZgt{}}\PYG{+w}{ }\PYG{p}{(}
+\PYG{+w}{        }\PYG{k}{SELECT}\PYG{+w}{ }\PYG{k}{AVG}\PYG{p}{(}\PYG{n}{Total}\PYG{p}{)}
+\PYG{+w}{        }\PYG{k}{FROM}\PYG{+w}{ }\PYG{n}{PEDIDO}
+\PYG{+w}{    }\PYG{p}{)}
+\PYG{p}{)}
+\PYG{k}{ORDER}\PYG{+w}{ }\PYG{k}{BY}\PYG{+w}{ }\PYG{k}{C}\PYG{p}{.}\PYG{n}{Nombre}\PYG{p}{;}
+\end{MintedVerbatim}

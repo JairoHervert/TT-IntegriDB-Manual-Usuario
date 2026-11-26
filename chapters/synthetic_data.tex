@@ -3,3 +3,9 @@
 % Funcionamiento detallado del generador, parámetros y ejecución.
 % Origen: reporte técnico, sección 7.3.3 (algoritmo de simulación de
 % trayectoria académica, listados 3 y 4) y anexo E.
+
+En este apéndice se presenta el código completo del programa \texttt{generate\_synthetic\_data.py}, utilizado para poblar la base de datos del caso de prueba. Su diseño, sus reglas de simulación y los tamaños de base que produce se describen en la sección del generador de datos sintéticos del reporte técnico. El programa solo utiliza la biblioteca estándar de Python~3 y, con la misma semilla, produce siempre el mismo archivo SQL~\cite{python_random_docs}.
+
+Los nombres de unidades de aprendizaje, programas y personas se escriben en español y sin acentos a propósito, ya que representan los datos de una institución mexicana y se almacenan sin caracteres especiales para simplificar su manejo.
+
+\inputminted[fontsize=\scriptsize, linenos, breaklines]{python}{code/generate_synthetic_data.py}

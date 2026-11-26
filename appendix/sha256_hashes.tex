@@ -1,3 +1,31 @@
 \chapter{Generación de hashes SHA-256 con Python}
-
 % Origen: anexo A del reporte técnico.
+
+En este apéndice se presenta el programa utilizado para generar los valores hash SHA-256 mostrados en la tabla de ejemplos de SHA-256 del reporte técnico. El propósito de este script es ilustrar de manera práctica el funcionamiento de una función hash criptográfica sobre distintas cadenas de texto, incluyendo casos en los que una modificación mínima en la entrada produce un valor hash completamente diferente. Para su implementación se empleó la librería \texttt{hashlib} de Python, debido a que forma parte de la biblioteca estándar del lenguaje y ofrece una interfaz directa para utilizar algoritmos hash ampliamente reconocidos, entre ellos SHA-256 \cite{python-hashlib-docs,nist-fips1804}.
+
+La elección de \texttt{hashlib} responde a varias razones. En primer lugar, al tratarse de una librería incluida en Python, no requiere dependencias externas adicionales, lo que favorece la reproducibilidad del experimento y simplifica su ejecución en distintos entornos. En segundo lugar, su interfaz es clara y suficiente para el objetivo del presente trabajo: calcular el resumen criptográfico de varias cadenas de texto y mostrar su representación hexadecimal. Esta decisión permite centrar la atención en el comportamiento de la función hash, y no en detalles de instalación o configuración de bibliotecas criptográficas de terceros.
+
+El programa define una lista con tres cadenas de texto. La primera corresponde a una frase extensa, utilizada para mostrar que la longitud del valor hash permanece constante independientemente del tamaño de la entrada. La segunda y la tercera son cadenas breves que difieren únicamente en una letra, con el fin de evidenciar la alta sensibilidad de la función hash frente a cambios mínimos en el mensaje de entrada. Posteriormente, el programa recorre cada cadena, la convierte a bytes mediante codificación UTF-8 y calcula su hash SHA-256, el cual se imprime en formato hexadecimal para facilitar su lectura y comparación.
+
+\begin{listing}[H]
+\begin{minted}[linenos, breaklines]{python}
+import hashlib
+
+cadenas = [
+    "Aaron y Jairo juegan un poco en sus tiempos libres para pasar el rato, siempre y cuando no haya deberes pendientes",
+    "El viernes es el mejor día de la semana",
+    "El viernes es el mejur día de la semana"
+]
+
+for i, cadena in enumerate(cadenas, start=1):
+    hash_sha256 = hashlib.sha256(cadena.encode("utf-8")).hexdigest()
+    print(f"Cadena {i}: {cadena}")
+    print(f"SHA-256: {hash_sha256}")
+    print()
+\end{minted}
+\caption{Programa en Python utilizado para generar valores hash SHA-256.}
+\end{listing}
+
+El funcionamiento del script puede describirse de la siguiente manera. Primero, se importa el módulo \texttt{hashlib}, el cual proporciona acceso a distintos algoritmos hash. Después, se declaran las cadenas de texto sobre las cuales se desea calcular el resumen criptográfico. En el ciclo \texttt{for}, cada cadena se codifica con \texttt{UTF-8} para convertirla en una secuencia de bytes, ya que la función hash opera sobre datos binarios. A continuación, \texttt{hashlib.sha256(...)} calcula el digest correspondiente, mientras que \texttt{hexdigest()} transforma dicho resultado en una cadena hexadecimal legible. Finalmente, el programa imprime tanto la cadena original como el valor hash calculado para cada caso.
+
+Este procedimiento fue suficiente para los fines del documento, ya que permitió obtener de forma confiable y reproducible los valores hash empleados en la tabla comparativa. Asimismo, su simplicidad favorece que cualquier lector pueda ejecutar nuevamente el programa y verificar los resultados obtenidos.

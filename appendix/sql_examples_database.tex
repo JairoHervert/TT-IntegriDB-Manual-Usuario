@@ -1,0 +1,132 @@
+\chapter{Base de datos de ejemplo para ilustrar consultas SQL}
+% Origen: anexo B del reporte técnico.
+
+En este apéndice se presenta el script SQL utilizado para crear y poblar la base de datos de ejemplo empleada para ilustrar las consultas SQL del reporte técnico, así como el conjunto de consultas mostrado a lo largo de dicha subsección. El propósito de este material es proporcionar al lector una forma sencilla de reproducir los ejemplos incluidos en el documento y verificar de manera práctica los resultados obtenidos.
+
+La base de datos propuesta está compuesta por las tablas \texttt{CLIENTE} y \texttt{PEDIDO}. La primera almacena información básica de los clientes, mientras que la segunda registra pedidos asociados a ellos mediante una clave foránea. Sobre este esquema se construyeron los ejemplos de selección y proyección, reunión de tablas mediante \texttt{INNER JOIN}, funciones de agregación, condiciones de rango multidimensional y subconsultas anidadas. Debido a que se trata de un conjunto reducido de datos, su ejecución resulta adecuada para fines didácticos y de verificación.
+
+El contenido de este apéndice puede ejecutarse en una instalación local de \textit{MySQL} o \textit{MariaDB}. Asimismo, también puede probarse en línea mediante la herramienta \textit{DB Fiddle}, disponible en \url{https://www.db-fiddle.com/}. En dicha plataforma, el contenido debe dividirse en dos cuadros de texto: en el primero se coloca el script de creación y población de la base de datos, y en el segundo se introducen las consultas que se desean ejecutar. Por esta razón, el material se presenta a continuación en dos bloques separados.
+
+El primer bloque contiene la definición del esquema y la inserción de los datos de ejemplo. Primero se elimina la base de datos en caso de existir, después se crea nuevamente con codificación \texttt{utf8mb4}, se definen las tablas con sus claves primaria y foránea, y finalmente se insertan los registros utilizados en los ejemplos del documento.
+
+\begin{center}
+% \begin{minipage}{0.95\textwidth}
+\captionsetup{type=listing}
+\begin{minted}[linenos, breaklines, fontsize=\small]{sql}
+-- =========================================================
+-- Base de datos de ejemplo para ilustrar consultas SQL
+-- Compatible con MySQL / MariaDB
+-- =========================================================
+
+DROP DATABASE IF EXISTS ejemplo_sql_tt;
+CREATE DATABASE ejemplo_sql_tt
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE ejemplo_sql_tt;
+
+-- ---------------------------------------------------------
+-- Tabla CLIENTE
+-- ---------------------------------------------------------
+CREATE TABLE CLIENTE (
+    IdCliente VARCHAR(3) NOT NULL,
+    Nombre    VARCHAR(60) NOT NULL,
+    Ciudad    VARCHAR(60) NOT NULL,
+    CONSTRAINT PK_CLIENTE PRIMARY KEY (IdCliente)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------
+-- Tabla PEDIDO
+-- ---------------------------------------------------------
+CREATE TABLE PEDIDO (
+    IdPedido     VARCHAR(4) NOT NULL,
+    IdCliente    VARCHAR(3) NOT NULL,
+    FechaPedido  DATE NOT NULL,
+    Total        DECIMAL(10,2) NOT NULL,
+    CONSTRAINT PK_PEDIDO PRIMARY KEY (IdPedido),
+    CONSTRAINT FK_PEDIDO_CLIENTE
+        FOREIGN KEY (IdCliente)
+        REFERENCES CLIENTE(IdCliente)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------
+-- Población de la tabla CLIENTE
+-- ---------------------------------------------------------
+INSERT INTO CLIENTE (IdCliente, Nombre, Ciudad) VALUES
+('C01', 'Ana López',   'Guadalajara'),
+('C02', 'Bruno Díaz',  'Ciudad de México'),
+('C03', 'Carla Ruiz',  'Puebla');
+
+-- ---------------------------------------------------------
+-- Población de la tabla PEDIDO
+-- ---------------------------------------------------------
+INSERT INTO PEDIDO (IdPedido, IdCliente, FechaPedido, Total) VALUES
+('P100', 'C01', '2026-03-02', 1250.00),
+('P101', 'C02', '2026-03-05',  480.00),
+('P102', 'C01', '2026-03-08',  760.00),
+('P103', 'C03', '2026-03-10', 1450.00),
+('P104', 'C03', '2026-03-15',  620.00);
+\end{minted}
+\captionof{listing}{Script SQL para la creación y población de la base de datos de ejemplo.}
+% \end{minipage}
+\end{center}
+
+El segundo bloque reúne las consultas presentadas en la subsección correspondiente. Estas pueden ejecutarse de forma individual o conjunta, según se desee observar cada resultado por separado o verificar todos los ejemplos en una misma sesión. En \textit{DB Fiddle}, este bloque debe colocarse en el segundo cuadro de texto, destinado a las consultas.
+
+\begin{listing}[H]
+\begin{minted}[linenos, breaklines]{sql}
+-- =========================================================
+-- Consultas de ejemplo
+-- =========================================================
+
+-- 1. Selección y proyección
+SELECT IdPedido, Total
+FROM PEDIDO
+WHERE Total > 700.00
+ORDER BY IdPedido;
+
+-- 2. Reunión de tablas con INNER JOIN
+SELECT P.IdPedido, C.Nombre, P.FechaPedido, P.Total
+FROM PEDIDO AS P
+INNER JOIN CLIENTE AS C
+    ON P.IdCliente = C.IdCliente
+ORDER BY P.IdPedido;
+
+-- 3. Funciones de agregación
+SELECT C.Nombre,
+       COUNT(*) AS NumPedidos,
+       ROUND(AVG(P.Total), 2) AS PromedioPedido
+FROM CLIENTE AS C
+INNER JOIN PEDIDO AS P
+    ON C.IdCliente = P.IdCliente
+GROUP BY C.Nombre
+HAVING COUNT(*) > 1
+ORDER BY C.Nombre;
+
+-- 4. Condiciones de rango multidimensional
+SELECT IdPedido, FechaPedido, Total
+FROM PEDIDO
+WHERE FechaPedido BETWEEN '2026-03-01' AND '2026-03-12'
+  AND Total BETWEEN 700.00 AND 1300.00
+ORDER BY IdPedido;
+
+-- 5. Subconsultas anidadas
+SELECT C.Nombre
+FROM CLIENTE AS C
+WHERE C.IdCliente IN (
+    SELECT P.IdCliente
+    FROM PEDIDO AS P
+    GROUP BY P.IdCliente
+    HAVING SUM(P.Total) > (
+        SELECT AVG(Total)
+        FROM PEDIDO
+    )
+)
+ORDER BY C.Nombre;
+\end{minted}
+\caption{Consultas SQL utilizadas para ilustrar las operaciones descritas en la subsección correspondiente.}
+\end{listing}
+
+La separación en dos bloques permite reproducir directamente los ejemplos tanto en un entorno local como en plataformas web de prueba. De este modo, cualquier lector puede reconstruir la base de datos, ejecutar las consultas y contrastar los resultados mostrados en el cuerpo principal del documento.
