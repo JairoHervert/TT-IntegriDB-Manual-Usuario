@@ -1,0 +1,4 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+./build/owner/tt\PYGZus{}owner\PYG{+w}{ }setup\PYG{+w}{                    }\PYG{c+c1}{\PYGZsh{} plan queries (por omisión)}
+./build/owner/tt\PYGZus{}owner\PYG{+w}{ }catalog\PYG{+w}{                  }\PYG{c+c1}{\PYGZsh{} consultas del catálogo y sus árboles}
+\end{MintedVerbatim}

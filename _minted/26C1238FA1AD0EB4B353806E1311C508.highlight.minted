@@ -1,0 +1,4 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+./build/prover/tt\PYGZus{}prover\PYG{+w}{ }answer\PYG{+w}{ }C4\PYG{+w}{ }\PYG{l+m}{6}\PYG{+w}{ }\PYG{l+m}{8}\PYG{+w}{ }\PYGZhy{}\PYGZhy{}out\PYG{+w}{ }respuesta.bin
+./build/verifier/tt\PYGZus{}verifier\PYG{+w}{ }verify\PYG{+w}{ }C4\PYG{+w}{ }\PYG{l+m}{6}\PYG{+w}{ }\PYG{l+m}{8}\PYG{+w}{ }\PYGZhy{}\PYGZhy{}response\PYG{+w}{ }respuesta.bin
+\end{MintedVerbatim}

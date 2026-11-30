@@ -1,0 +1,4 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+./build/verifier/tt\PYGZus{}verifier\PYG{+w}{ }ui\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{        }\PYGZhy{}\PYGZhy{}keys\PYG{+w}{ }deploy/verifier\PYG{+w}{ }\PYGZhy{}\PYGZhy{}delta\PYG{+w}{ }deploy/verifier/delta.txt
+\end{MintedVerbatim}

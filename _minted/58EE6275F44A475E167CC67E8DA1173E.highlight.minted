@@ -1,0 +1,5 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+chmod\PYG{+w}{ }\PYGZhy{}R\PYG{+w}{ }a+rX\PYG{+w}{ }academic\PYGZus{}records\PYGZus{}db
+docker\PYG{+w}{ }compose\PYG{+w}{ }up\PYG{+w}{ }\PYGZhy{}d\PYG{+w}{ }db
+docker\PYG{+w}{ }compose\PYG{+w}{ }ps\PYG{+w}{        }\PYG{c+c1}{\PYGZsh{} repetir hasta que tt\PYGZus{}db aparezca como \PYGZdq{}healthy\PYGZdq{}}
+\end{MintedVerbatim}

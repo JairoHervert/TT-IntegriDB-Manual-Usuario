@@ -1,0 +1,6 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+docker\PYG{+w}{ }\PYG{n+nb}{exec}\PYG{+w}{ }tt\PYGZus{}db\PYG{+w}{ }mysql\PYG{+w}{ }\PYGZhy{}uapp\PYGZus{}user\PYG{+w}{ }\PYGZhy{}papp\PYGZus{}pass\PYGZus{}2026\PYG{+w}{ }academic\PYGZus{}db\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{  }\PYGZhy{}e\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}UPDATE academic\PYGZus{}record SET grade = 8 WHERE record\PYGZus{}id = 14\PYGZdq{}}
+./build/verifier/tt\PYGZus{}verifier\PYG{+w}{ }query\PYG{+w}{ }C4\PYG{+w}{ }\PYG{l+m}{6}\PYG{+w}{ }\PYG{l+m}{8}\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{        }\PYGZhy{}\PYGZhy{}keys\PYG{+w}{ }deploy/verifier\PYG{+w}{ }\PYGZhy{}\PYGZhy{}delta\PYG{+w}{ }deploy/verifier/delta.txt
+\end{MintedVerbatim}

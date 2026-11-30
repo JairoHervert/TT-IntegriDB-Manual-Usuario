@@ -1,0 +1,20 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+\PYG{n+nb}{set}\PYG{p}{(}\PYG{l+s}{ATE\PYGZus{}PAIRING\PYGZus{}DIR}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}\PYGZdl{}ENV\PYGZob{}HOME\PYGZcb{}/ate\PYGZhy{}pairing\PYGZdq{}}\PYG{+w}{ }\PYG{l+s}{CACHE}\PYG{+w}{ }\PYG{l+s}{PATH}
+\PYG{+w}{    }\PYG{l+s+s2}{\PYGZdq{}Carpeta donde se clono y compilo ate\PYGZhy{}pairing\PYGZdq{}}\PYG{p}{)}
+
+\PYG{n+nb}{find\PYGZus{}path}\PYG{p}{(}\PYG{l+s}{ATE\PYGZus{}PAIRING\PYGZus{}INCLUDE\PYGZus{}DIR}\PYG{+w}{ }\PYG{l+s}{bn.h}
+\PYG{+w}{          }\PYG{l+s}{PATHS}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}\PYGZdl{}\PYGZob{}ATE\PYGZus{}PAIRING\PYGZus{}DIR\PYGZcb{}/include\PYGZdq{}}\PYG{+w}{ }\PYG{l+s}{NO\PYGZus{}DEFAULT\PYGZus{}PATH}\PYG{+w}{ }\PYG{l+s}{REQUIRED}\PYG{p}{)}
+\PYG{n+nb}{find\PYGZus{}library}\PYG{p}{(}\PYG{l+s}{ATE\PYGZus{}PAIRING\PYGZus{}LIB}\PYG{+w}{ }\PYG{l+s}{zm}
+\PYG{+w}{             }\PYG{l+s}{PATHS}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}\PYGZdl{}\PYGZob{}ATE\PYGZus{}PAIRING\PYGZus{}DIR\PYGZcb{}/lib\PYGZdq{}}\PYG{+w}{ }\PYG{l+s}{NO\PYGZus{}DEFAULT\PYGZus{}PATH}\PYG{+w}{ }\PYG{l+s}{REQUIRED}\PYG{p}{)}
+
+\PYG{n+nb}{find\PYGZus{}library}\PYG{p}{(}\PYG{l+s}{NTL\PYGZus{}LIB}\PYG{+w}{ }\PYG{l+s}{ntl}\PYG{+w}{ }\PYG{l+s}{REQUIRED}\PYG{p}{)}
+\PYG{n+nb}{find\PYGZus{}library}\PYG{p}{(}\PYG{l+s}{GMP\PYGZus{}LIB}\PYG{+w}{ }\PYG{l+s}{gmp}\PYG{+w}{ }\PYG{l+s}{REQUIRED}\PYG{p}{)}
+\PYG{n+nb}{find\PYGZus{}library}\PYG{p}{(}\PYG{l+s}{GMPXX\PYGZus{}LIB}\PYG{+w}{ }\PYG{l+s}{gmpxx}\PYG{+w}{ }\PYG{l+s}{REQUIRED}\PYG{p}{)}
+\PYG{n+nb}{find\PYGZus{}package}\PYG{p}{(}\PYG{l+s}{OpenSSL}\PYG{+w}{ }\PYG{l+s}{3}\PYG{+w}{ }\PYG{l+s}{REQUIRED}\PYG{p}{)}
+
+\PYG{n+nb}{add\PYGZus{}library}\PYG{p}{(}\PYG{l+s}{ate\PYGZus{}pairing}\PYG{+w}{ }\PYG{l+s}{STATIC}\PYG{+w}{ }\PYG{l+s}{IMPORTED}\PYG{p}{)}
+\PYG{n+nb}{set\PYGZus{}target\PYGZus{}properties}\PYG{p}{(}\PYG{l+s}{ate\PYGZus{}pairing}\PYG{+w}{ }\PYG{l+s}{PROPERTIES}\PYG{+w}{ }\PYG{l+s}{IMPORTED\PYGZus{}LOCATION}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}\PYGZdl{}\PYGZob{}ATE\PYGZus{}PAIRING\PYGZus{}LIB\PYGZcb{}\PYGZdq{}}\PYG{p}{)}
+\PYG{n+nb}{target\PYGZus{}include\PYGZus{}directories}\PYG{p}{(}\PYG{l+s}{ate\PYGZus{}pairing}\PYG{+w}{ }\PYG{l+s}{INTERFACE}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}\PYGZdl{}\PYGZob{}ATE\PYGZus{}PAIRING\PYGZus{}INCLUDE\PYGZus{}DIR\PYGZcb{}\PYGZdq{}}\PYG{p}{)}
+\PYG{n+nb}{target\PYGZus{}compile\PYGZus{}definitions}\PYG{p}{(}\PYG{l+s}{ate\PYGZus{}pairing}\PYG{+w}{ }\PYG{l+s}{INTERFACE}\PYG{+w}{ }\PYG{l+s}{MIE\PYGZus{}ATE\PYGZus{}USE\PYGZus{}GMP}\PYG{p}{)}
+\PYG{n+nb}{target\PYGZus{}link\PYGZus{}libraries}\PYG{p}{(}\PYG{l+s}{ate\PYGZus{}pairing}\PYG{+w}{ }\PYG{l+s}{INTERFACE}\PYG{+w}{ }\PYG{o}{\PYGZdl{}\PYGZob{}}\PYG{n+nv}{GMPXX\PYGZus{}LIB}\PYG{o}{\PYGZcb{}}\PYG{+w}{ }\PYG{o}{\PYGZdl{}\PYGZob{}}\PYG{n+nv}{GMP\PYGZus{}LIB}\PYG{o}{\PYGZcb{}}\PYG{p}{)}
+\end{MintedVerbatim}

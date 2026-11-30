@@ -1,0 +1,24 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+\PYG{k}{FROM}\PYG{+w}{ }\PYG{l+s}{ubuntu:\PYGZdl{}\PYGZob{}UBUNTU\PYGZus{}VERSION\PYGZcb{}}\PYG{+w}{ }\PYG{k}{AS}\PYG{+w}{ }\PYG{l+s}{verifier}
+
+\PYG{k}{RUN}\PYG{+w}{ }apt\PYGZhy{}get\PYG{+w}{ }update\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{ }\PYG{o}{\PYGZam{}\PYGZam{}}\PYG{+w}{ }\PYG{n+nv}{DEBIAN\PYGZus{}FRONTEND}\PYG{o}{=}noninteractive\PYG{+w}{ }apt\PYGZhy{}get\PYG{+w}{ }install\PYG{+w}{ }\PYGZhy{}y\PYG{+w}{ }\PYGZhy{}\PYGZhy{}no\PYGZhy{}install\PYGZhy{}recommends\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{      }libntl44\PYG{+w}{ }libssl3t64\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{ }\PYG{o}{\PYGZam{}\PYGZam{}}\PYG{+w}{ }rm\PYG{+w}{ }\PYGZhy{}rf\PYG{+w}{ }/var/lib/apt/lists/*\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{ }\PYG{o}{\PYGZam{}\PYGZam{}}\PYG{+w}{ }useradd\PYG{+w}{ }\PYGZhy{}\PYGZhy{}system\PYG{+w}{ }\PYGZhy{}\PYGZhy{}uid\PYG{+w}{ }\PYG{l+m}{10001}\PYG{+w}{ }\PYGZhy{}\PYGZhy{}no\PYGZhy{}create\PYGZhy{}home\PYG{+w}{ }\PYGZhy{}\PYGZhy{}shell\PYG{+w}{ }/usr/sbin/nologin\PYG{+w}{ }tt
+
+\PYG{k}{COPY}\PYG{+w}{ }\PYGZhy{}\PYGZhy{}from\PYG{o}{=}build\PYG{+w}{ }/src/build/verifier/tt\PYGZus{}verifier\PYG{+w}{ }/usr/local/bin/tt\PYGZus{}verifier
+\PYG{k}{COPY}\PYG{+w}{ }ui/web\PYG{+w}{ }/srv/tt/web
+\PYG{k}{RUN}\PYG{+w}{ }chmod\PYG{+w}{ }\PYGZhy{}R\PYG{+w}{ }a+rX\PYG{+w}{ }/srv/tt/web
+
+\PYG{k}{VOLUME}\PYG{+w}{ }\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}/srv/tt/verifier\PYGZdq{}}\PYG{p}{]}
+\PYG{k}{USER}\PYG{+w}{ }\PYG{l+s}{tt}
+\PYG{k}{WORKDIR}\PYG{+w}{ }\PYG{l+s}{/srv/tt}
+\PYG{k}{EXPOSE}\PYG{+w}{ }\PYG{l+s}{8080}
+
+\PYG{k}{HEALTHCHECK}\PYG{+w}{ }\PYGZhy{}\PYGZhy{}interval\PYG{o}{=}5s\PYG{+w}{ }\PYGZhy{}\PYGZhy{}timeout\PYG{o}{=}3s\PYG{+w}{ }\PYGZhy{}\PYGZhy{}start\PYGZhy{}period\PYG{o}{=}10s\PYG{+w}{ }\PYGZhy{}\PYGZhy{}retries\PYG{o}{=}\PYG{l+m}{5}\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{  }CMD\PYG{+w}{ }\PYG{o}{[}\PYG{l+s+s2}{\PYGZdq{}bash\PYGZdq{}},\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}c\PYGZdq{}},\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}exec 3\PYGZlt{}\PYGZgt{}/dev/tcp/127.0.0.1/8080 \PYGZam{}\PYGZam{} printf \PYGZsq{}GET / HTTP/1.0\PYGZbs{}\PYGZbs{}r\PYGZbs{}\PYGZbs{}nHost: localhost\PYGZbs{}\PYGZbs{}r\PYGZbs{}\PYGZbs{}n\PYGZbs{}\PYGZbs{}r\PYGZbs{}\PYGZbs{}n\PYGZsq{} \PYGZgt{}\PYGZam{}3 \PYGZam{}\PYGZam{} head \PYGZhy{}n 1 \PYGZlt{}\PYGZam{}3 | grep \PYGZhy{}q \PYGZsq{} 200 \PYGZsq{}\PYGZdq{}}\PYG{o}{]}
+
+\PYG{k}{ENTRYPOINT}\PYG{+w}{ }\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}tt\PYGZus{}verifier\PYGZdq{}}\PYG{p}{]}
+\PYG{k}{CMD}\PYG{+w}{ }\PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}ui\PYGZdq{}}\PYG{p}{,}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{}keys\PYGZdq{}}\PYG{p}{,}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}/srv/tt/verifier\PYGZdq{}}\PYG{p}{,}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{}delta\PYGZdq{}}\PYG{p}{,}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}/srv/tt/verifier/delta.txt\PYGZdq{}}\PYG{p}{,}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{}host\PYGZdq{}}\PYG{p}{,}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}0.0.0.0\PYGZdq{}}\PYG{p}{,}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{}port\PYGZdq{}}\PYG{p}{,}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}8080\PYGZdq{}}\PYG{p}{,}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}\PYGZhy{}\PYGZhy{}web\PYGZdq{}}\PYG{p}{,}\PYG{+w}{ }\PYG{l+s+s2}{\PYGZdq{}/srv/tt/web\PYGZdq{}}\PYG{p}{]}
+\end{MintedVerbatim}

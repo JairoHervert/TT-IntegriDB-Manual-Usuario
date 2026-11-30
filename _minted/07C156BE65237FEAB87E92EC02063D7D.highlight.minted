@@ -1,0 +1,4 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+[ui] \PYGZdq{}C14 1\PYGZdq{} \PYGZhy{}\PYGZgt{} verificada: SUM = 3465 decimas de credito (346.5 creditos); ...; probador 7.89 s (41.9 KB), verificacion 0.03 s
+[ui] \PYGZdq{}C2 1\PYGZdq{} \PYGZhy{}\PYGZgt{} RECHAZADA: la fila con record\PYGZus{}id = 14 no es autentica: ...
+\end{MintedVerbatim}

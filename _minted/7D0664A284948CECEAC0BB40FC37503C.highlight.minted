@@ -1,0 +1,3 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+./build/owner/tt\PYGZus{}owner\PYG{+w}{ }publish\PYG{+w}{ }\PYGZhy{}\PYGZhy{}keys\PYG{+w}{ }keys\PYG{+w}{ }\PYGZhy{}\PYGZhy{}state\PYG{+w}{ }setup\PYG{+w}{ }\PYGZhy{}\PYGZhy{}out\PYG{+w}{ }deploy
+\end{MintedVerbatim}

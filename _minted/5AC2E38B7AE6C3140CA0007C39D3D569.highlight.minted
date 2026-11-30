@@ -1,0 +1,4 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+docker\PYG{+w}{ }\PYG{n+nb}{exec}\PYG{+w}{ }\PYGZhy{}it\PYG{+w}{ }tt\PYGZus{}db\PYG{+w}{ }mysql\PYG{+w}{ }\PYGZhy{}uapp\PYGZus{}user\PYG{+w}{ }\PYGZhy{}papp\PYGZus{}pass\PYGZus{}2026\PYG{+w}{ }academic\PYGZus{}db\PYG{+w}{ }\PYGZhy{}e\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{  }\PYG{l+s+s2}{\PYGZdq{}SELECT COUNT(*) FROM student; SELECT COUNT(*) FROM course; SELECT COUNT(*) FROM academic\PYGZus{}record;\PYGZdq{}}
+\end{MintedVerbatim}

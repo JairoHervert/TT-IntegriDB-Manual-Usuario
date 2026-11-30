@@ -1,0 +1,6 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+NAME          IMAGE                   SERVICE    STATUS                    PORTS
+tt\PYGZus{}db         mysql:8.4               db         Up 14 minutes (healthy)   127.0.0.1:3306\PYGZhy{}\PYGZgt{}3306/tcp, 33060/tcp
+tt\PYGZus{}prover     tt\PYGZhy{}integridb/prover     prover     Up 16 seconds (healthy)   127.0.0.1:7070\PYGZhy{}\PYGZgt{}7070/tcp
+tt\PYGZus{}verifier   tt\PYGZhy{}integridb/verifier   verifier   Up 10 seconds (healthy)   127.0.0.1:8080\PYGZhy{}\PYGZgt{}8080/tcp
+\end{MintedVerbatim}

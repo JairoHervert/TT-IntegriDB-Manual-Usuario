@@ -1,0 +1,52 @@
+\chapter{Guía para continuar el trabajo}
+\label{ch:desarrollo}
+
+Este capítulo orienta a quien desee modificar o extender la implementación. Antes de cambiar el código conviene leer en el reporte técnico el diseño del esquema y, en \ruta{docs/}, las decisiones de la parte que se va a modificar.
+
+\section{Organización del código}
+
+La implementación separa el núcleo criptográfico de todo lo que tiene que ver con datos externos:
+
+\begin{itemize}
+    \item \textbf{Núcleo} (\ruta{core/}). Contiene toda la lógica del esquema y no depende de MySQL ni de la red. Recibe y entrega bytes y estructuras en memoria, por lo que cada función del esquema (\textsf{Init}, \textsf{Setup}, \textsf{Prove} y \textsf{Verify}) puede probarse por separado.
+    \item \textbf{Adaptadores}. \ruta{mysql/} implementa los dos puertos con que el núcleo lee la base: \ruta{db::Source} (lectura completa para \textsf{Setup}) y \ruta{db::RowStore} (filas por referencia para el probador); las pruebas usan un adaptador en memoria. \ruta{net/} implementa el servidor y el cliente HTTP, y \ruta{ui/} el servidor local de la interfaz.
+    \item \textbf{Programas} (\ruta{owner/}, \ruta{prover/}, \ruta{verifier/}). Son delgados: leen argumentos, cargan archivos y llaman a los servicios del núcleo.
+\end{itemize}
+
+El probador y el verificador usan un único servicio en cada extremo: \ruta{query::answer_query} genera la respuesta $(R, \pi)$ y \ruta{query::verify_query} la acepta o la rechaza. Ambos se usan igual cuando la respuesta viaja por la red o en un archivo, de modo que un cambio en una consulta solo se hace en un lugar.
+
+\section{Cómo agregar una consulta al catálogo}
+
+A partir de la estructura actual, agregar una consulta verificable implica los siguientes pasos:
+
+\begin{enumerate}
+    \item \textbf{Lectura de la consulta.} En \ruta{core/src/query/query.cpp}, agregar su forma a \ruta{kQueryForms} (texto de ayuda) y a la función que la interpreta. Si necesita parámetros nuevos, extender \ruta{ParsedQuery} en \ruta{core/include/tt/query/query.hpp}.
+    \item \textbf{Clasificación.} Si la consulta requiere un procedimiento nuevo, agregar un valor a \ruta{QueryKind} y actualizar \ruta{query_kind}, que es la única función que decide cómo se responde y se verifica cada consulta.
+    \item \textbf{Árboles necesarios.} En \ruta{core/src/scheme/tree_plan.cpp}, agregar la consulta al catálogo (\ruta{build_catalog}) con su SQL, los árboles AIT que necesita y una explicación breve. Así, el plan \ruta{queries} de \textsf{Setup} construirá esos árboles.
+    \item \textbf{Prove y Verify.} Implementar ambos procedimientos en un archivo propio dentro de \ruta{core/src/query/} (con su encabezado en \ruta{core/include/tt/query/}) e incorporarlos a los \ruta{switch} de \ruta{prover_service.cpp} y \ruta{verifier_service.cpp}. Si la respuesta tiene un contenido nuevo, definir su tipo en el formato de respuesta (\ruta{response_io.cpp}).
+    \item \textbf{Pruebas.} Crear una prueba en \ruta{tests/} que compare el resultado con un cálculo directo (fuerza bruta) e incluya alteraciones de un probador malicioso: filas omitidas, duplicadas o modificadas, y pruebas falsificadas. Registrarla en \ruta{tests/CMakeLists.txt} con \ruta{tt_add_test}.
+    \item \textbf{Interfaz} (opcional). Si la consulta debe aparecer en la página, agregarla en \ruta{ui/web/app.js}.
+\end{enumerate}
+
+Después de cualquier cambio en el formato de los árboles o de las respuestas, el estado autenticado anterior deja de ser válido: hay que repetir \textsf{Setup} y \textsf{publish}.
+
+\section{Convenciones del proyecto}
+
+\begin{itemize}
+    \item Los nombres de archivos, carpetas, tablas, columnas, variables y funciones se escriben en inglés.
+    \item Los comentarios del código y la documentación se escriben en español.
+    \item Cada función lleva encima un comentario de varias líneas que explica para qué sirve, sus parámetros y lo que devuelve.
+    \item Toda funcionalidad nueva se acompaña de su prueba automática, y \ruta{ctest} debe pasar completo antes de integrar cambios. La construcción de las imágenes de Docker ejecuta las pruebas y se detiene si alguna falla.
+\end{itemize}
+
+\section{Limitaciones conocidas y trabajo futuro}
+
+Las siguientes limitaciones de la implementación actual son puntos de partida naturales para continuar el trabajo:
+
+\begin{itemize}
+    \item \textbf{Actualizaciones de la base.} El reporte diseña el manejo de actualizaciones (algoritmos \textsf{UpdateO} y \textsf{UpdateS}), pero la implementación no incluye un comando para aplicarlas. Actualmente, cualquier cambio en los datos requiere repetir \textsf{Setup} completo.
+    \item \textbf{Consultas no soportadas.} No hay prueba para \texttt{LIKE} sobre texto, \texttt{GROUP BY}, \texttt{MAX}, \texttt{JOIN} de más de dos tablas ni ordenamientos con \texttt{LIMIT} (consultas N1 a N5). La prueba de \texttt{MAX} sería simétrica a la de \texttt{MIN} (C13).
+    \item \textbf{Columnas de texto.} El AIT solo ordena claves enteras; las columnas de texto se autentican como parte de la fila, pero no pueden usarse como criterio de búsqueda verificable.
+    \item \textbf{Confidencialidad.} La comunicación no usa TLS y los datos se almacenan sin cifrar en el servidor. La confidencialidad no fue un objetivo del trabajo.
+    \item \textbf{Una consulta a la vez.} El probador genera las pruebas de una en una; las consultas más costosas (por ejemplo, C8 o C14) retrasan a las siguientes.
+\end{itemize}

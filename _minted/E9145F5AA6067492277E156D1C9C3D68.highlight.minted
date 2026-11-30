@@ -1,0 +1,4 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+\PYG{n+nb}{export}\PYG{+w}{ }\PYG{n+nv}{TT\PYGZus{}ENABLE\PYGZus{}DIRECT\PYGZus{}BENCH}\PYG{o}{=}\PYG{l+m}{1}
+docker\PYG{+w}{ }compose\PYG{+w}{ }up\PYG{+w}{ }\PYGZhy{}d\PYG{+w}{ }\PYGZhy{}\PYGZhy{}build\PYG{+w}{ }\PYGZhy{}\PYGZhy{}force\PYGZhy{}recreate
+\end{MintedVerbatim}

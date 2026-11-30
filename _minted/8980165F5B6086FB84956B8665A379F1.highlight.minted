@@ -1,0 +1,18 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+\PYGZdl{} ./build/prover/tt\PYGZus{}prover answer C4 6 8 \PYGZhy{}\PYGZhy{}out respuesta.bin
+[prover] consulta C4: SELECT * FROM academic\PYGZus{}record WHERE grade BETWEEN 6 AND 8
+[prover] estado: version 1, id 3701a3b970c5100d (plan queries); D\PYGZti{} cargada en 0.08 s
+[prover] AIT academic\PYGZus{}record(grade \PYGZhy{}\PYGZgt{} record\PYGZus{}id): 9822 filas en el rango; prueba de 11 nodos
+[prover] respuesta guardada en 0.03 s: respuesta.bin (4.8 MB)
+
+\PYGZdl{} ./build/verifier/tt\PYGZus{}verifier verify C4 6 8 \PYGZhy{}\PYGZhy{}response respuesta.bin \PYGZhy{}\PYGZhy{}show 3
+[verifier] consulta C4: SELECT * FROM academic\PYGZus{}record WHERE grade BETWEEN 6 AND 8
+[verifier] digest delta: setup/delta.txt (version 1, id 3701a3b970c5100d)
+[verifier] RESPUESTA VERIFICADA: 9822 filas (3 nodos de cobertura) en 0.06 s
+  record\PYGZus{}id | student\PYGZus{}id | course\PYGZus{}id | term\PYGZus{}code | evaluation\PYGZus{}type | grade
+  \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{} | \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{} | \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{} | \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{} | \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{} | \PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}\PYGZhy{}
+  14        | 1          | 110       | 20212     | 1               | 6
+  22        | 1          | 111       | 20221     | 1               | 6
+  23        | 1          | 117       | 20221     | 1               | 6
+  ... (9819 filas mas; usa \PYGZhy{}\PYGZhy{}show N para ver mas)
+\end{MintedVerbatim}

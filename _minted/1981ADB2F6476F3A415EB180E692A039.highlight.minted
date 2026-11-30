@@ -1,0 +1,4 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+[verifier] RESPUESTA RECHAZADA C4: la fila con record\PYGZus{}id = 14 no es autentica: su prueba de
+Merkle no lleva a la raiz de academic\PYGZus{}record en delta (la fila fue alterada o no existe)
+\end{MintedVerbatim}

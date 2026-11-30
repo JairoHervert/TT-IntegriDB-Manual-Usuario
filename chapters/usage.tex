@@ -1,6 +1,290 @@
-\chapter{Uso del sistema}
+\chapter{Operación del esquema}
+\label{ch:uso}
 
-% Flujo de operación: propietario de datos (Init y Setup), módulo probador,
-% módulo verificador y cliente SQL.
-% Origen: reporte técnico, secciones de comunicación por red y de acoplamiento
-% del verificador con el cliente SQL.
+Este capítulo recorre el flujo completo con los programas compilados en la máquina (Capítulo~\ref{ch:compilacion}) y la base levantada en Docker (Capítulo~\ref{ch:base-datos}). Si se prefiere ejecutar el probador y el verificador en contenedores, los pasos del Propietario son los mismos y después se continúa en el Capítulo~\ref{ch:contenedores}.
+
+Todos los programas que leen la base necesitan la contraseña en la terminal donde se ejecutan:
+
+\begin{minted}{bash}
+export TT_DB_PASS=app_pass_2026
+\end{minted}
+
+Cada programa muestra su ayuda, con todas sus opciones, al ejecutarse con \ruta{--help}; por ejemplo, \ruta{./build/owner/tt_owner --help}.
+
+\section{Generar las claves (Init)}
+
+\begin{minted}{bash}
+./build/owner/tt_owner init --q 16000 --out keys --check
+\end{minted}
+
+El parámetro \ruta{--q} es la cota superior del tamaño de cualquier conjunto autenticado: debe ser al menos el número de filas de la tabla más grande (\ruta{academic_record}). La Tabla~\ref{tab:valor-q} indica los valores usados en las pruebas. Un $q$ mayor de lo necesario funciona, pero hace más lentos \textsf{Init} y la carga de la clave pública.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{| l | r | r |}
+\hline
+\textbf{Base} & \textbf{Filas de} \ruta{academic_record} & \textbf{Valor de} $q$ \\
+\hline
+500 alumnos (\ruta{small}) & 15\,171 & 16\,000 \\
+\hline
+1\,000 alumnos (\ruta{medium}) & 29\,232 & 32\,000 \\
+\hline
+2\,000 alumnos (\ruta{large}) & 60\,138 & 65\,000 \\
+\hline
+\end{tabular}
+\caption{Valores de $q$ según el tamaño de la base.}
+\label{tab:valor-q}
+\end{table}
+
+El comando escribe dos archivos en \ruta{keys/}:
+
+\begin{itemize}
+    \item \ruta{public_key.txt}: clave pública $pk$, que reciben el probador y el verificador. Con $q = 16\,000$ ocupa unos 9.4~MB.
+    \item \ruta{secret_key.txt}: clave privada $sk_D$, con permisos 600. Nunca sale de la computadora del Propietario.
+\end{itemize}
+
+La opción \ruta{--check} comprueba después la estructura de la clave pública y tarda aproximadamente lo mismo que la generación. Sin \ruta{--force}, el programa se niega a reemplazar claves existentes, porque generar otras invalidaría todo lo autenticado con las anteriores. Como referencia, con $q = 16\,000$ en la máquina virtual de pruebas, la generación tardó 6.3~s y la comprobación 6.8~s.
+
+\section{Construir el estado autenticado (Setup)}
+
+\begin{minted}{bash}
+./build/owner/tt_owner setup                    # plan queries (por omisión)
+./build/owner/tt_owner catalog                  # consultas del catálogo y sus árboles
+\end{minted}
+
+\textsf{Setup} lee la base de MySQL con una instantánea consistente y escribe en \ruta{setup/} la base autenticada $\widetilde{D}$ (\ruta{authenticated_db.bin}), que se entrega al servidor, y el \textit{digest} $\delta$ (\ruta{delta.txt}), que es público. Muestra el tiempo de cada estructura y el identificador del estado. Sin \ruta{--force} no reemplaza un estado existente.
+
+La opción \ruta{--trees} elige qué árboles AIT se construyen:
+
+\begin{itemize}
+    \item \ruta{queries} (por omisión): solo los 11 árboles que usan las consultas del catálogo. Con la base pequeña tarda alrededor de 1.2~s y $\widetilde{D}$ ocupa 2.5~MB.
+    \item \ruta{full}: todos los pares de columnas enteras de cada tabla (57 árboles), como el algoritmo \textsf{Setup} del reporte. Tarda alrededor de 57~s y $\widetilde{D}$ ocupa 64~MB. Por ejemplo: \ruta{tt_owner setup --trees full --out setup_full}.
+\end{itemize}
+
+Las opciones \ruta{--keys} y \ruta{--out} indican dónde están las claves (por omisión, \ruta{keys}) y dónde se escribe el estado (por omisión, \ruta{setup}).
+
+\section{Repartir los archivos (publish)}
+
+\begin{minted}{bash}
+./build/owner/tt_owner publish --keys keys --state setup --out deploy
+\end{minted}
+
+El comando comprueba que $\delta$, $\widetilde{D}$ y la clave pública correspondan al mismo \textsf{Setup} y los copia en dos carpetas: \ruta{deploy/prover/} ($\delta$, $\widetilde{D}$ y $pk$) y \ruta{deploy/verifier/} ($\delta$ y $pk$). La clave privada nunca se copia. Cada carpeta se entrega a la máquina del módulo correspondiente.
+
+\section{Iniciar el probador}
+
+En una terminal:
+
+\begin{minted}{bash}
+export TT_DB_PASS=app_pass_2026
+./build/prover/tt_prover serve --state deploy/prover --keys deploy/prover
+\end{minted}
+
+El probador carga $\delta$, $\widetilde{D}$ y la clave pública una sola vez, y escucha en el puerto 7070 de todas las interfaces. Se detiene con \texttt{Ctrl+C}. Sus opciones son \ruta{--host} (interfaz, por omisión \ruta{0.0.0.0}), \ruta{--port} (por omisión 7070) y \ruta{--threads} (hilos para atender conexiones, por omisión 4; las consultas se procesan de una en una). Sin \ruta{--keys}, las consultas C7 a C14 se responden con error.
+
+El protocolo es HTTP/1.1: \ruta{POST /v1/query} recibe la consulta en texto y devuelve $(R, \pi)$, y \ruta{GET /v1/health} informa el estado cargado. Los detalles están en \ruta{docs/red.md}.
+
+\section{Consultar y verificar}
+
+En otra terminal, primero se comprueba la conexión y que el probador tenga el mismo $\delta$ que el cliente; después se envían consultas:
+
+\begin{minted}{bash}
+./build/verifier/tt_verifier ping --delta deploy/verifier/delta.txt
+./build/verifier/tt_verifier query C4 6 8 \
+        --keys deploy/verifier --delta deploy/verifier/delta.txt
+./build/verifier/tt_verifier query C14 1 \
+        --keys deploy/verifier --delta deploy/verifier/delta.txt
+\end{minted}
+
+El verificador envía la consulta, recibe $(R, \pi)$ y la revisa con $\delta$ y la clave pública antes de mostrar el resultado. Si la respuesta no supera la verificación, no muestra ninguna fila y explica el motivo. Sus opciones principales son:
+
+\begin{itemize}
+    \item \ruta{--server host:puerto}: dirección del probador. Por omisión se toma de la variable \ruta{TT_PROVER_ADDR} o, si no existe, \ruta{127.0.0.1:7070}.
+    \item \ruta{--show N}: filas del resultado que se muestran (por omisión, 10).
+    \item \ruta{--save archivo}: guarda también la respuesta recibida, para volver a verificarla después con \ruta{verify}.
+    \item \ruta{--timeout s}: espera máxima por la respuesta (por omisión, 600~s).
+\end{itemize}
+
+El Listado~\ref{lst:salida-red} muestra la salida esperada en las dos terminales.
+
+\begin{listing}[H]
+\begin{minted}[fontsize=\scriptsize]{text}
+# Terminal 1: modulo probador
+[prover] estado: version 1, id 3701a3b970c5100d (plan queries); delta y D~ cargados en 0.08 s
+[prover] clave publica cargada y comprobada contra delta en 0.38 s
+[prover] base D disponible: MySQL academic_db en 127.0.0.1:3306 (usuario app_user)
+[prover] escuchando en 0.0.0.0:7070 (POST /v1/query, GET /v1/health); Ctrl+C para detener
+[prover] 127.0.0.1:37450 "C14 1" -> 200 (41.9 KB) en 6.47 s: 45 registros aprobados y 45 unidades de aprendizaje
+
+# Terminal 2: modulo verificador
+$ ./build/verifier/tt_verifier ping --delta deploy/verifier/delta.txt
+[verifier] probador en 127.0.0.1:7070: estado version 1, id 3701a3b970c5100d (plan queries); clave publica cargada
+[verifier] el estado del probador coincide con tu delta (deploy/verifier/delta.txt)
+
+$ ./build/verifier/tt_verifier query C14 1 --keys deploy/verifier --delta deploy/verifier/delta.txt
+[verifier] consulta C14: SELECT SUM(course.credits_tenths) FROM academic_record JOIN course ON ...
+[verifier] digest delta: deploy/verifier/delta.txt (version 1, id 3701a3b970c5100d)
+[verifier] clave publica cargada y comprobada contra delta en 0.37 s
+[verifier] enviando la consulta al probador en 127.0.0.1:7070
+[verifier] respuesta del probador en 127.0.0.1:7070: 41.9 KB recibidos en 6.48 s
+[verifier] RESPUESTA VERIFICADA C14: SUM = 3465 decimas de credito (346.5 creditos); 45 filas del JOIN; 45 unidades de aprendizaje en 0.03 s
+\end{minted}
+\caption{Probador y verificador comunicándose por red.}
+\label{lst:salida-red}
+\end{listing}
+
+\section{Catálogo de consultas}
+
+Las consultas se escriben con el identificador del catálogo seguido de sus parámetros. Los periodos se escriben como en la base (\texttt{20241} = 2024-1). La Tabla~\ref{tab:catalogo} resume las formas aceptadas; el comando \ruta{tt_owner catalog} muestra además el SQL de cada una y los árboles AIT que necesita.
+
+\begin{longtable}{| L{5.4cm} | L{2.4cm} | L{5.2cm} |}
+\hline
+\textbf{Forma} & \textbf{Tipo} & \textbf{Descripción} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Forma} & \textbf{Tipo} & \textbf{Descripción} \\
+\hline
+\endhead
+\ruta{C1 <boleta>} & Selección & Datos de un alumno a partir de su boleta. \\
+\hline
+\ruta{C2 <student_id>} & Selección & Registros académicos de un alumno. \\
+\hline
+\ruta{C3 <course_id>} & Selección & Datos de una unidad de aprendizaje. \\
+\hline
+\ruta{C4 <min> <max>} & Rango & Registros con calificación en el intervalo. \\
+\hline
+\ruta{C5 <periodo1> <periodo2>} & Rango & Registros entre dos periodos. \\
+\hline
+\ruta{C6 <periodo1> <periodo2>} & Rango & Alumnos con periodo de ingreso en el intervalo. \\
+\hline
+\ruta{C7 <grade_min> <grade_max>} \ruta{<term_min> <term_max>} & Rango multidimensional & Registros con calificación y periodo en sus intervalos. \\
+\hline
+\ruta{C8} & \texttt{JOIN} & Registros con la unidad de aprendizaje evaluada. \\
+\hline
+\ruta{C9} & \texttt{JOIN} & Alumnos con su programa académico. \\
+\hline
+\ruta{C10 <student_id>} & Agregación & Promedio de calificaciones de un alumno. \\
+\hline
+\ruta{C11 <student_id>} & Agregación & Evaluaciones no acreditadas (calificación menor que 6). \\
+\hline
+\ruta{C12 <student_id> <evaluation_type>} & Agregación & Evaluaciones de un alumno de un tipo dado. \\
+\hline
+\ruta{C13 <student_id>} & Agregación & Calificación mínima de un alumno. \\
+\hline
+\ruta{C14 <student_id>} & Composición & Créditos aprobados de un alumno (suma después del \texttt{JOIN}). \\
+\hline
+\ruta{range <tabla> <columna> <min> <max>} & Rango & Rango sobre cualquier columna entera que tenga su árbol en $\delta$. \\
+\hline
+\ruta{N1 <prefijo>} & No verificable & Alumnos cuyo apellido paterno empieza con el prefijo (\texttt{LIKE}). \\
+\hline
+\ruta{N2 <student_id>} & No verificable & Promedio por periodo (\texttt{GROUP BY}). \\
+\hline
+\ruta{N3 <student_id>} & No verificable & Calificación máxima (\texttt{MAX}). \\
+\hline
+\ruta{N4 <student_id>} & No verificable & Kárdex con programa y unidad (\texttt{JOIN} de cuatro tablas). \\
+\hline
+\ruta{N5 <n>} & No verificable & Los $n$ alumnos con mejor promedio, de 1 a 100. \\
+\hline
+\caption{Consultas aceptadas por el probador y el verificador.}
+\label{tab:catalogo}
+\end{longtable}
+
+Las consultas N1 a N5 existen para mostrar los límites del esquema: el probador las ejecuta en MySQL y entrega el resultado \emph{sin prueba}, y el verificador lo muestra marcado como no verificado. Nunca se presentan como verificadas. Una consulta cuyo árbol no está en $\delta$ (por ejemplo, un \ruta{range} sobre una columna no incluida en el plan \ruta{queries}) se rechaza como no soportada.
+
+\section{Códigos de salida del verificador}
+
+Los comandos \ruta{query} y \ruta{verify} terminan con los códigos de la Tabla~\ref{tab:codigos-salida}, lo que permite usarlos en scripts.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{| c | L{11.6cm} |}
+\hline
+\textbf{Código} & \textbf{Significado} \\
+\hline
+0 & La respuesta se verificó y el resultado puede aceptarse. \\
+\hline
+3 & La respuesta se rechazó; se muestra el motivo y ninguna fila del resultado. \\
+\hline
+1 & No fue posible verificar: falta un archivo, la consulta no está soportada o la clave pública no corresponde a $\delta$. \\
+\hline
+2 & La consulta o las opciones están mal escritas. \\
+\hline
+4 & El probador no entregó respuesta: no hubo conexión, se agotó el tiempo o respondió con un error. \\
+\hline
+5 & Resultado entregado sin verificar (consultas N1 a N5). \\
+\hline
+\end{tabular}
+\caption{Códigos de salida del módulo verificador.}
+\label{tab:codigos-salida}
+\end{table}
+
+El comando \ruta{ping} termina con 0 si el probador responde con el mismo estado, 1 si el estado no coincide y 4 si no hay conexión.
+
+\section{Responder y verificar con archivos}
+
+Sin red, el probador puede escribir la respuesta en un archivo y el verificador puede revisarla después. El archivo contiene exactamente los bytes que el probador enviaría por la red.
+
+\begin{minted}{bash}
+./build/prover/tt_prover answer C4 6 8 --out respuesta.bin
+./build/verifier/tt_verifier verify C4 6 8 --response respuesta.bin
+\end{minted}
+
+Por omisión, \ruta{answer} lee el estado de \ruta{setup/} y las claves de \ruta{keys/}, y \ruta{verify} usa \ruta{setup/delta.txt} y \ruta{keys/}; las opciones \ruta{--state}, \ruta{--keys} y \ruta{--delta} cambian esas rutas. Con \ruta{--aso}, en C1 a C6 el verificador comprueba además el acumulador de cada nodo de cobertura, como el procedimiento original de IntegriDB; es redundante con los contadores autenticados y alrededor de 20 veces más lento. El Listado~\ref{lst:salida-archivos} muestra la salida esperada.
+
+\begin{listing}[H]
+\begin{minted}[fontsize=\scriptsize]{text}
+$ ./build/prover/tt_prover answer C4 6 8 --out respuesta.bin
+[prover] consulta C4: SELECT * FROM academic_record WHERE grade BETWEEN 6 AND 8
+[prover] estado: version 1, id 3701a3b970c5100d (plan queries); D~ cargada en 0.08 s
+[prover] AIT academic_record(grade -> record_id): 9822 filas en el rango; prueba de 11 nodos
+[prover] respuesta guardada en 0.03 s: respuesta.bin (4.8 MB)
+
+$ ./build/verifier/tt_verifier verify C4 6 8 --response respuesta.bin --show 3
+[verifier] consulta C4: SELECT * FROM academic_record WHERE grade BETWEEN 6 AND 8
+[verifier] digest delta: setup/delta.txt (version 1, id 3701a3b970c5100d)
+[verifier] RESPUESTA VERIFICADA: 9822 filas (3 nodos de cobertura) en 0.06 s
+  record_id | student_id | course_id | term_code | evaluation_type | grade
+  --------- | ---------- | --------- | --------- | --------------- | -----
+  14        | 1          | 110       | 20212     | 1               | 6
+  22        | 1          | 111       | 20221     | 1               | 6
+  23        | 1          | 117       | 20221     | 1               | 6
+  ... (9819 filas mas; usa --show N para ver mas)
+\end{minted}
+\caption{Respuesta y verificación de C4 con archivos (salida abreviada).}
+\label{lst:salida-archivos}
+\end{listing}
+
+\section{Demostración: base alterada en el servidor}
+\label{sec:demo-alteracion}
+
+Para comprobar que el esquema detecta una base modificada después de \textsf{Setup}, se cambia una calificación directamente en MySQL y se repite la consulta:
+
+\begin{minted}{bash}
+docker exec tt_db mysql -uapp_user -papp_pass_2026 academic_db \
+  -e "UPDATE academic_record SET grade = 8 WHERE record_id = 14"
+./build/verifier/tt_verifier query C4 6 8 \
+        --keys deploy/verifier --delta deploy/verifier/delta.txt
+\end{minted}
+
+El verificador rechaza la respuesta e identifica la fila alterada:
+
+\begin{minted}[fontsize=\scriptsize]{text}
+[verifier] RESPUESTA RECHAZADA C4: la fila con record_id = 14 no es autentica: su prueba de
+Merkle no lleva a la raiz de academic_record en delta (la fila fue alterada o no existe)
+\end{minted}
+
+Las consultas C2 y C14 del alumno 1 también se rechazan. Al terminar, se regresa el valor original:
+
+\begin{minted}{bash}
+docker exec tt_db mysql -uapp_user -papp_pass_2026 academic_db \
+  -e "UPDATE academic_record SET grade = 6 WHERE record_id = 14"
+\end{minted}
+
+\section{Si cambian los datos o el estado}
+
+Cada vez que se recarga la base o se repite \textsf{Setup}, hay que volver a ejecutar \ruta{publish}, entregar la nueva carpeta \ruta{deploy/prover} al servidor, reiniciar el probador y entregar la nueva carpeta \ruta{deploy/verifier} al cliente. Si el cliente conserva un $\delta$ anterior, \ruta{ping} lo advierte y todas las respuestas se rechazan.

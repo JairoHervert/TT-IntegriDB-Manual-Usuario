@@ -1,0 +1,11 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+bash\PYG{+w}{ }tools/experimentos/preparar\PYGZus{}escala.sh\PYG{+w}{ }\PYG{l+m}{1000}
+\PYG{n+nb}{export}\PYG{+w}{ }\PYG{n+nv}{TT\PYGZus{}SCALE}\PYG{o}{=}\PYG{l+m}{1000}\PYG{+w}{ }\PYG{n+nv}{TT\PYGZus{}DB\PYGZus{}PASS}\PYG{o}{=}app\PYGZus{}pass\PYGZus{}2026
+docker\PYG{+w}{ }compose\PYG{+w}{ }\PYGZhy{}f\PYG{+w}{ }compose.scale.owner.yml\PYG{+w}{ }up\PYG{+w}{ }\PYGZhy{}d\PYG{+w}{ }db
+
+\PYG{n+nb}{export}\PYG{+w}{ }\PYG{n+nv}{TT\PYGZus{}DB\PYGZus{}HOST}\PYG{o}{=}\PYG{l+m}{127}.0.0.1\PYG{+w}{ }\PYG{n+nv}{TT\PYGZus{}DB\PYGZus{}PORT}\PYG{o}{=}\PYG{l+m}{3307}
+./build/owner/tt\PYGZus{}owner\PYG{+w}{ }init\PYG{+w}{ }\PYGZhy{}\PYGZhy{}q\PYG{+w}{ }\PYG{l+m}{32000}\PYG{+w}{ }\PYGZhy{}\PYGZhy{}out\PYG{+w}{ }bench\PYGZus{}data/1000/keys
+./build/owner/tt\PYGZus{}owner\PYG{+w}{ }setup\PYG{+w}{ }\PYGZhy{}\PYGZhy{}keys\PYG{+w}{ }bench\PYGZus{}data/1000/keys\PYG{+w}{ }\PYGZhy{}\PYGZhy{}out\PYG{+w}{ }bench\PYGZus{}data/1000/setup
+./build/owner/tt\PYGZus{}owner\PYG{+w}{ }publish\PYG{+w}{ }\PYGZhy{}\PYGZhy{}keys\PYG{+w}{ }bench\PYGZus{}data/1000/keys\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{      }\PYGZhy{}\PYGZhy{}state\PYG{+w}{ }bench\PYGZus{}data/1000/setup\PYG{+w}{ }\PYGZhy{}\PYGZhy{}out\PYG{+w}{ }bench\PYGZus{}data/1000/deploy
+\end{MintedVerbatim}

@@ -1,7 +1,83 @@
-\chapter{Requisitos}
+\chapter{Requisitos e instalación de dependencias}
+\label{ch:requisitos}
 
-% Software y versiones necesarias: compilador de C++, biblioteca de
-% emparejamientos, MySQL, Docker, Python y paquetes.
-% Hardware y sistema operativo usados en las pruebas.
-% Origen: reporte técnico, secciones de entorno de desarrollo y preparación
-% del proyecto en C++.
+\section{Sistema operativo y equipo}
+
+Todos los componentes se compilan y ejecutan en Linux. El sistema se desarrolló y probó en Ubuntu 24.04 LTS, que también es la base de las imágenes de Docker; se recomienda utilizar esa versión. En una computadora con Windows o macOS, lo más sencillo es crear una máquina virtual de Ubuntu (por ejemplo, con VirtualBox).
+
+Como referencia, cada máquina virtual del entorno de pruebas tenía 2 vCPU y 4 GiB de RAM. Con menos de 4 GiB, la compilación dentro de Docker puede quedarse sin memoria. Si la máquina virtual se congela al levantar los contenedores, conviene cerrar programas pesados en el equipo anfitrión.
+
+\textbf{Carpetas compartidas de VirtualBox.} Docker no puede leer los scripts de inicialización de la base desde una carpeta compartida de VirtualBox (\ruta{/media/sf_...}). El repositorio debe copiarse o clonarse en una ruta nativa de la máquina virtual, por ejemplo \ruta{~/TT-IntegriDB}.
+
+\section{Software necesario}
+
+La Tabla~\ref{tab:dependencias} resume las herramientas que se utilizan y para qué sirve cada una.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{| L{3.6cm} | L{9.4cm} |}
+\hline
+\textbf{Herramienta} & \textbf{Uso} \\
+\hline
+GCC con C++17 y CMake & Compilación del núcleo, de los tres programas y de las pruebas automáticas~\cite{cmake_docs}. \\
+\hline
+ate-pairing & Curva BN254 y emparejamiento bilineal~\cite{herumi_atepairing}. Se compila por separado, no se instala con \ruta{apt}. \\
+\hline
+NTL y GMP & Aritmética en $\mathbb{Z}_p$ y operaciones con polinomios~\cite{shoup_ntl, gmp_library}. \\
+\hline
+OpenSSL 3 & SHA-256, cifrado AES-128-CBC y generación de números aleatorios~\cite{openssl3_docs}. \\
+\hline
+MySQL 8.4 y \ruta{libmysqlclient} & Servidor SQL del caso de prueba y biblioteca con la que el código lee la base~\cite{mysql84_manual}. \\
+\hline
+Docker y Docker Compose & Ejecución de MySQL y, opcionalmente, del probador y del verificador en contenedores~\cite{docker_compose_docs}. \\
+\hline
+Python 3.7 o superior & Generador de datos sintéticos y scripts de las pruebas. Solo usa la biblioteca estándar. \\
+\hline
+Navegador web & Interfaz de control escolar (cualquier navegador actual). \\
+\hline
+\end{tabular}
+\caption{Software necesario para ejecutar el sistema.}
+\label{tab:dependencias}
+\end{table}
+
+\section{Instalación en Ubuntu}
+
+\subsection{Herramientas de compilación y bibliotecas}
+
+\begin{minted}{bash}
+sudo apt update
+sudo apt install -y build-essential cmake git libgmp-dev libntl-dev \
+                    libssl-dev libmysqlclient-dev python3
+\end{minted}
+
+\subsection{Biblioteca ate-pairing}
+
+La biblioteca se clona y se compila en la carpeta personal. Para obtener exactamente la misma versión con la que se construyen las imágenes de Docker, se fija el \textit{commit} \ruta{530223d}:
+
+\begin{minted}{bash}
+git clone https://github.com/herumi/ate-pairing.git ~/ate-pairing
+git -C ~/ate-pairing checkout 530223d7502e95f6141be19addf1e24d27a14d50
+make -C ~/ate-pairing/src
+\end{minted}
+
+Durante la compilación aparecen advertencias \ruta{-Warray-bounds} en el archivo \ruta{xbyak.h}. Son falsos positivos de las versiones recientes de GCC y no afectan el funcionamiento; las pruebas de bilinealidad del Capítulo~\ref{ch:compilacion} lo confirman.
+
+Si la biblioteca se coloca en otra ruta, se indica al compilar el proyecto con la opción \ruta{-DATE_PAIRING_DIR=/otra/ruta} (Capítulo~\ref{ch:compilacion}).
+
+\subsection{Docker}
+
+\begin{minted}{bash}
+sudo apt install -y docker.io docker-compose-v2
+sudo usermod -aG docker $USER      # cerrar sesión y volver a entrar
+docker compose version             # comprobar la instalación
+\end{minted}
+
+\subsection{Cliente de MySQL (opcional)}
+
+No es indispensable, porque los comandos de este manual consultan la base a través del contenedor (\ruta{docker exec}). Si se prefiere consultar la base directamente desde la máquina:
+
+\begin{minted}{bash}
+sudo apt install -y mysql-client
+\end{minted}

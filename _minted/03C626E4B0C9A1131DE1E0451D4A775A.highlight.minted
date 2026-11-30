@@ -1,0 +1,5 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+python3\PYG{+w}{ }academic\PYGZus{}records\PYGZus{}db/tools/generate\PYGZus{}synthetic\PYGZus{}data.py\PYG{+w}{ }\PYGZhy{}\PYGZhy{}size\PYG{+w}{ }medium\PYG{+w}{ }\PYGZhy{}\PYGZhy{}output\PYG{+w}{ }data\PYGZus{}medium.sql
+python3\PYG{+w}{ }academic\PYGZus{}records\PYGZus{}db/tools/generate\PYGZus{}synthetic\PYGZus{}data.py\PYG{+w}{ }\PYGZhy{}\PYGZhy{}students\PYG{+w}{ }\PYG{l+m}{750}\PYG{+w}{ }\PYGZhy{}\PYGZhy{}seed\PYG{+w}{ }\PYG{l+m}{7}\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{        }\PYGZhy{}\PYGZhy{}data\PYGZhy{}only\PYG{+w}{ }\PYGZhy{}\PYGZhy{}output\PYG{+w}{ }/tmp/data\PYGZus{}750.sql
+\end{MintedVerbatim}

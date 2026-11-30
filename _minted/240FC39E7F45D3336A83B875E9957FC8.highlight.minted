@@ -1,0 +1,21 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+\PYGZsh{} Terminal 1: modulo probador
+[prover] estado: version 1, id 3701a3b970c5100d (plan queries); delta y D\PYGZti{} cargados en 0.08 s
+[prover] clave publica cargada y comprobada contra delta en 0.38 s
+[prover] base D disponible: MySQL academic\PYGZus{}db en 127.0.0.1:3306 (usuario app\PYGZus{}user)
+[prover] escuchando en 0.0.0.0:7070 (POST /v1/query, GET /v1/health); Ctrl+C para detener
+[prover] 127.0.0.1:37450 \PYGZdq{}C14 1\PYGZdq{} \PYGZhy{}\PYGZgt{} 200 (41.9 KB) en 6.47 s: 45 registros aprobados y 45 unidades de aprendizaje
+
+\PYGZsh{} Terminal 2: modulo verificador
+\PYGZdl{} ./build/verifier/tt\PYGZus{}verifier ping \PYGZhy{}\PYGZhy{}delta deploy/verifier/delta.txt
+[verifier] probador en 127.0.0.1:7070: estado version 1, id 3701a3b970c5100d (plan queries); clave publica cargada
+[verifier] el estado del probador coincide con tu delta (deploy/verifier/delta.txt)
+
+\PYGZdl{} ./build/verifier/tt\PYGZus{}verifier query C14 1 \PYGZhy{}\PYGZhy{}keys deploy/verifier \PYGZhy{}\PYGZhy{}delta deploy/verifier/delta.txt
+[verifier] consulta C14: SELECT SUM(course.credits\PYGZus{}tenths) FROM academic\PYGZus{}record JOIN course ON ...
+[verifier] digest delta: deploy/verifier/delta.txt (version 1, id 3701a3b970c5100d)
+[verifier] clave publica cargada y comprobada contra delta en 0.37 s
+[verifier] enviando la consulta al probador en 127.0.0.1:7070
+[verifier] respuesta del probador en 127.0.0.1:7070: 41.9 KB recibidos en 6.48 s
+[verifier] RESPUESTA VERIFICADA C14: SUM = 3465 decimas de credito (346.5 creditos); 45 filas del JOIN; 45 unidades de aprendizaje en 0.03 s
+\end{MintedVerbatim}

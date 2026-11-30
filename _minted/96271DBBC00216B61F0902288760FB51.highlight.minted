@@ -1,0 +1,4 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+cmake\PYG{+w}{ }\PYGZhy{}S\PYG{+w}{ }.\PYG{+w}{ }\PYGZhy{}B\PYG{+w}{ }build
+cmake\PYG{+w}{ }\PYGZhy{}\PYGZhy{}build\PYG{+w}{ }build\PYG{+w}{ }\PYGZhy{}j2
+\end{MintedVerbatim}

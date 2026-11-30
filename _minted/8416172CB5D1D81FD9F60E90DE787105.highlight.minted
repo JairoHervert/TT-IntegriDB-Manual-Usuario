@@ -1,0 +1,5 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+ssh\PYG{+w}{ }usuario@IP\PYG{+w}{ }\PYG{l+s+s1}{\PYGZsq{}git clone https://github.com/JairoHervert/TT\PYGZhy{}IntegriDB.git TT\PYGZhy{}IntegriDB \PYGZbs{}}
+\PYG{l+s+s1}{                \PYGZam{}\PYGZam{} mkdir \PYGZhy{}p TT\PYGZhy{}IntegriDB/deploy\PYGZsq{}}
+scp\PYG{+w}{ }\PYGZhy{}r\PYG{+w}{ }deploy/prover\PYG{+w}{ }usuario@IP:TT\PYGZhy{}IntegriDB/deploy/
+\end{MintedVerbatim}

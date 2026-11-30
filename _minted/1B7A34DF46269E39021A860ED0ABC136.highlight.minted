@@ -1,0 +1,9 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+./build/verifier/tt\PYGZus{}verifier\PYG{+w}{ }ping\PYG{+w}{ }\PYGZhy{}\PYGZhy{}server\PYG{+w}{ }IP:7070\PYG{+w}{ }\PYGZhy{}\PYGZhy{}delta\PYG{+w}{ }deploy/verifier/delta.txt
+
+\PYG{n+nb}{export}\PYG{+w}{ }\PYG{n+nv}{TT\PYGZus{}PROVER\PYGZus{}ADDR}\PYG{o}{=}IP:7070
+docker\PYG{+w}{ }compose\PYG{+w}{ }\PYGZhy{}f\PYG{+w}{ }compose.client.yml\PYG{+w}{ }up\PYG{+w}{ }\PYGZhy{}d\PYG{+w}{ }\PYGZhy{}\PYGZhy{}build\PYG{+w}{      }\PYG{c+c1}{\PYGZsh{} interfaz en Docker}
+
+./build/verifier/tt\PYGZus{}verifier\PYG{+w}{ }ui\PYG{+w}{ }\PYGZhy{}\PYGZhy{}server\PYG{+w}{ }IP:7070\PYG{+w}{ }\PYGZhy{}\PYGZhy{}keys\PYG{+w}{ }deploy/verifier\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{                             }\PYGZhy{}\PYGZhy{}delta\PYG{+w}{ }deploy/verifier/delta.txt\PYG{+w}{   }\PYG{c+c1}{\PYGZsh{} o sin Docker}
+\end{MintedVerbatim}

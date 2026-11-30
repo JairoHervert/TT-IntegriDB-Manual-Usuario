@@ -1,11 +1,104 @@
 \chapter{Generador de datos sintéticos}
+\label{ch:generador}
 
-% Funcionamiento detallado del generador, parámetros y ejecución.
-% Origen: reporte técnico, sección 7.3.3 (algoritmo de simulación de
-% trayectoria académica, listados 3 y 4) y anexo E.
+La base del caso de prueba se puebla con el programa \ruta{academic_records_db/tools/generate_synthetic_data.py}, que produce un archivo SQL con datos académicos sintéticos y reproducibles. Solo utiliza la biblioteca estándar de Python~3 (versión 3.7 o superior) y, con la misma semilla, produce siempre el mismo archivo~\cite{python_random_docs}. Su código completo se incluye en el Apéndice~\ref{ap:codigo-generador}.
 
-En este apéndice se presenta el código completo del programa \texttt{generate\_synthetic\_data.py}, utilizado para poblar la base de datos del caso de prueba. Su diseño, sus reglas de simulación y los tamaños de base que produce se describen en la sección del generador de datos sintéticos del reporte técnico. El programa solo utiliza la biblioteca estándar de Python~3 y, con la misma semilla, produce siempre el mismo archivo SQL~\cite{python_random_docs}.
+El repositorio ya incluye el archivo generado con los valores por omisión (\ruta{academic_records_db/init/02_seed_data.sql}), por lo que el generador solo se necesita para crear bases de otro tamaño o con otra semilla.
 
-Los nombres de unidades de aprendizaje, programas y personas se escriben en español y sin acentos a propósito, ya que representan los datos de una institución mexicana y se almacenan sin caracteres especiales para simplificar su manejo.
+\section{Opciones}
 
-\inputminted[fontsize=\scriptsize, linenos, breaklines]{python}{code/generate_synthetic_data.py}
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{| L{4.2cm} | L{8.8cm} |}
+\hline
+\textbf{Opción} & \textbf{Efecto} \\
+\hline
+\ruta{--size small|medium|large} & Tamaño predefinido: 500, 1\,000 o 2\,000 alumnos (por omisión, \ruta{small}). \\
+\hline
+\ruta{--students N} & Número exacto de alumnos; sustituye a \ruta{--size}. \\
+\hline
+\ruta{--seed N} & Semilla del generador aleatorio (por omisión, 42). \\
+\hline
+\ruta{--output RUTA} & Archivo de salida (por omisión, \ruta{data_<tamaño>.sql}). \\
+\hline
+\ruta{--data-only} & Omite \texttt{CREATE TABLE}: vacía las tablas existentes y después inserta, por lo que puede repetirse sobre una base en ejecución. \\
+\hline
+\ruta{--batch-size N} & Filas por sentencia \texttt{INSERT} (por omisión, 500). \\
+\hline
+\end{tabular}
+\caption{Opciones del generador de datos sintéticos.}
+\label{tab:opciones-generador}
+\end{table}
+
+El número de registros académicos no se fija de antemano, sino que resulta de la simulación. La Tabla~\ref{tab:tamanos} muestra el resultado de los tamaños predefinidos con la semilla 42.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{| l | r | r | r | r | r |}
+\hline
+\textbf{Tamaño} & \ruta{program} & \ruta{course} & \ruta{student} & \ruta{academic_record} & \textbf{Total} \\
+\hline
+\ruta{small}  & 5 & 230 & 500   & 15\,171 & 15\,906 \\
+\hline
+\ruta{medium} & 5 & 230 & 1\,000 & 29\,232 & 30\,467 \\
+\hline
+\ruta{large}  & 5 & 230 & 2\,000 & 60\,138 & 62\,373 \\
+\hline
+\end{tabular}
+\caption{Filas por tabla para los tamaños predefinidos (semilla 42).}
+\label{tab:tamanos}
+\end{table}
+
+\section{Ejemplos de uso}
+
+Regenerar el archivo por omisión que carga Docker:
+
+\begin{minted}{bash}
+python3 academic_records_db/tools/generate_synthetic_data.py --data-only \
+        --output academic_records_db/init/02_seed_data.sql
+\end{minted}
+
+Cambiar la base de Docker a 1\,000 alumnos y recargarla (con \ruta{--size large} se obtienen 2\,000):
+
+\begin{minted}{bash}
+python3 academic_records_db/tools/generate_synthetic_data.py --size medium --data-only \
+        --output academic_records_db/init/02_seed_data.sql
+docker compose down -v && docker compose up -d db
+\end{minted}
+
+Repoblar la base en ejecución sin borrar el volumen:
+
+\begin{minted}{bash}
+python3 academic_records_db/tools/generate_synthetic_data.py --size large --data-only \
+        --output /tmp/data_large.sql
+docker exec -i tt_db mysql -uapp_user -papp_pass_2026 academic_db < /tmp/data_large.sql
+\end{minted}
+
+Generar un archivo completo (con \texttt{CREATE TABLE}) para otro servidor, o con un número exacto de alumnos y otra semilla:
+
+\begin{minted}{bash}
+python3 academic_records_db/tools/generate_synthetic_data.py --size medium --output data_medium.sql
+python3 academic_records_db/tools/generate_synthetic_data.py --students 750 --seed 7 \
+        --data-only --output /tmp/data_750.sql
+\end{minted}
+
+\textbf{Importante:} si los datos de la base cambian, el estado autenticado anterior deja de corresponder a ellos. Después de recargar la base es necesario repetir \textsf{Setup} y \textsf{publish} (Capítulo~\ref{ch:uso}); de lo contrario, el verificador rechazará las respuestas. Si los datos crecen, también puede ser necesario un valor mayor de $q$ en \textsf{Init}.
+
+\section{Características de los datos}
+
+\begin{itemize}
+    \item Cinco carreras: ISC, IIA, LCD, ITI e ICS. Alrededor del 35\,\% de los alumnos son de ISC y el resto se reparte entre las otras cuatro.
+    \item Cada carrera tiene su propio plan de 8 semestres (230 unidades de aprendizaje en total). ISC usa las 50 unidades del mapa curricular del plan 2020 de la ESCOM, con sus créditos; las otras cuatro tienen 45 unidades inventadas en secuencia lógica.
+    \item La clave de la unidad indica carrera y semestre: ISC101 es la primera unidad de primer semestre de ISC.
+    \item Alumnos admitidos entre 2020-1 y 2026-2. La boleta tiene 10 dígitos: año de ingreso, código de la carrera (63 a 67) y consecutivo. Los admitidos en 2026-2 existen en \ruta{student}, pero aún no tienen calificaciones.
+    \item Cada alumno cursa solo unidades de su carrera y avanza semestre a semestre, con una carga de 5 a 7 unidades por periodo. Primero cursa lo pendiente o reprobado y después lo de su semestre actual.
+    \item Calificaciones sesgadas hacia aprobatorias. Alrededor del 70\,\% de las ordinarias reprobadas tienen extraordinario o ETS en el mismo periodo; si no se aprueba, la unidad se recursa después.
+    \item Alrededor del 6\,\% de los alumnos tienen una equivalencia en primer semestre. Algunos dejan de inscribirse (alrededor del 3\,\% por periodo) y otros egresan al aprobar todo su plan; el plazo máximo es de 12 periodos.
+    \item El último periodo con calificaciones es 2026-1. En la base pequeña, los registros abarcan 13 periodos, de 20201 a 20261.
+\end{itemize}
+
+Los nombres de unidades de aprendizaje, programas y personas se escriben sin acentos a propósito, para simplificar su manejo.

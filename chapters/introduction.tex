@@ -1,5 +1,78 @@
 \chapter{Introducción}
+\label{ch:introduccion}
 
-% Propósito del manual, a quién va dirigido (personas que revisen o continúen
-% el trabajo) y su relación con el reporte técnico, que describe el diseño y
-% la evaluación del esquema; este manual describe cómo instalarlo y usarlo.
+Este manual explica cómo instalar, ejecutar y extender la implementación del Trabajo Terminal 2026-B143: un esquema que permite verificar la integridad de las respuestas a consultas SQL sobre una base de datos relacional delegada a un servidor de un tercero, basado en IntegriDB~\cite{zhang2015integridb}.
+
+El manual complementa al reporte técnico, pero no lo sustituye. El reporte describe el problema, el diseño criptográfico del esquema, los algoritmos y la evaluación de desempeño. Este documento se limita a lo operativo: qué se necesita para ejecutar el sistema, cómo está organizado el código, qué comandos se utilizan y por dónde comenzar para continuar el trabajo. Los pseudocódigos de los algoritmos y su justificación se encuentran únicamente en el reporte.
+
+\section{A quién está dirigido}
+
+El manual está pensado para dos tipos de lectores:
+
+\begin{itemize}
+    \item \textbf{Quien desea probar el sistema}, por ejemplo, para revisar el trabajo o reproducir una demostración. Para este lector bastan los Capítulos~\ref{ch:requisitos} a~\ref{ch:interfaz}, o bien el Capítulo~\ref{ch:contenedores} si prefiere ejecutar todo con Docker.
+    \item \textbf{Quien desea continuar el trabajo}, por ejemplo, para agregar consultas, implementar las actualizaciones de la base o desplegar el sistema en otra infraestructura. Además de lo anterior, conviene leer los Capítulos~\ref{ch:experimentos} y~\ref{ch:desarrollo}.
+\end{itemize}
+
+Se asume que el lector conoce la línea de comandos de Linux, Git, Docker y SQL a nivel básico. No es necesario conocer los detalles criptográficos para ejecutar el sistema.
+
+\section{Visión general del sistema}
+
+El esquema involucra tres actores, cada uno implementado como un programa independiente:
+
+\begin{itemize}
+    \item \textbf{Propietario de datos} (\ruta{tt_owner}). Genera las claves del esquema (algoritmo \textsf{Init}), construye la base autenticada $\widetilde{D}$ y el \textit{digest} $\delta$ a partir de la base de datos (algoritmo \textsf{Setup}) y entrega a cada módulo los archivos que le corresponden. Es el único que posee la clave privada.
+    \item \textbf{Módulo probador} (\ruta{tt_prover}). Se ejecuta en el servidor de un tercero, junto con la base de datos en MySQL. Recibe cada consulta, obtiene el resultado y genera la prueba criptográfica que lo acompaña.
+    \item \textbf{Módulo verificador} (\ruta{tt_verifier}). Se ejecuta en la computadora del cliente. Envía la consulta al probador, recibe la respuesta $(R, \pi)$ y la acepta o la rechaza usando únicamente $\delta$ y la clave pública. Incluye una interfaz web de control escolar.
+\end{itemize}
+
+La Figura~\ref{fig:vision-general} muestra qué archivos recibe cada actor. La regla principal es que la clave privada nunca sale de la computadora del Propietario, y que el verificador nunca tiene acceso a la base de datos ni a $\widetilde{D}$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\footnotesize,
+    box/.style={draw, rounded corners=3pt, align=center, minimum width=3.6cm, minimum height=1.5cm},
+    arr/.style={-{Latex[length=2mm]}, thick}
+]
+\node[box] (owner) {\textbf{Propietario de datos}\\\ruta{tt_owner}\\clave privada $sk_D$ y $pk$};
+\node[box, below left=1.6cm and 0.4cm of owner] (verifier) {\textbf{Módulo verificador}\\\ruta{tt_verifier}\\$\delta$ y $pk$};
+\node[box, below right=1.6cm and 0.4cm of owner] (prover) {\textbf{Módulo probador}\\\ruta{tt_prover}\\$\delta$, $\widetilde{D}$ y $pk$};
+\node[box, right=0.8cm of prover, minimum width=2.4cm] (db) {\textbf{MySQL}\\base $D$};
+
+\begin{scope}[on background layer]
+\node[draw, dashed, rounded corners=4pt, fit=(prover)(db), inner sep=8pt, label={[font=\footnotesize]below:Servidor de un tercero}] {};
+\node[draw, dashed, rounded corners=4pt, fit=(verifier), inner sep=8pt, label={[font=\footnotesize]below:Computadora del cliente}] {};
+\end{scope}
+
+\draw[arr] (owner) -- node[left, align=right, pos=0.45] {\ruta{deploy/verifier}} (verifier);
+\draw[arr] (owner) -- node[right, align=left, pos=0.45] {\ruta{deploy/prover}} (prover);
+\draw[arr] ([yshift=3mm]verifier.east) -- node[above] {consulta} ([yshift=3mm]prover.west);
+\draw[arr] ([yshift=-3mm]prover.west) -- node[below] {$(R, \pi)$} ([yshift=-3mm]verifier.east);
+\draw[arr, <->] (prover) -- (db);
+\end{tikzpicture}
+\caption{Actores del sistema y archivos que recibe cada uno.}
+\label{fig:vision-general}
+\end{figure}
+
+El flujo de uso completo consta de cinco pasos, que se describen en el Capítulo~\ref{ch:uso}:
+
+\begin{enumerate}
+    \item Levantar la base de datos del caso de prueba en MySQL.
+    \item Generar las claves con \ruta{tt_owner init}.
+    \item Construir $\widetilde{D}$ y $\delta$ con \ruta{tt_owner setup} y repartirlos con \ruta{tt_owner publish}.
+    \item Iniciar el probador con \ruta{tt_prover serve}.
+    \item Consultar y verificar con \ruta{tt_verifier query} o desde la interfaz web (\ruta{tt_verifier ui}).
+\end{enumerate}
+
+\section{Convenciones del manual}
+
+\begin{itemize}
+    \item Los comandos se escriben en bloques como el siguiente y se ejecutan desde la raíz del repositorio \ruta{TT-IntegriDB}, salvo que se indique otra carpeta:
+\begin{minted}{bash}
+./build/owner/tt_owner catalog
+\end{minted}
+    \item Los nombres de archivos, carpetas y programas se escriben en \texttt{tipografía monoespaciada}.
+    \item Los programas y los archivos de claves conservan los nombres con que fueron implementados. En particular, la clave privada del Propietario se guarda en el archivo \ruta{secret_key.txt}, y los mensajes de los programas se escriben sin acentos.
+    \item Los valores de ejemplo (resultados, tamaños y tiempos) corresponden a la base pequeña del caso de prueba (500 alumnos, semilla 42) en la máquina virtual de pruebas. Los tiempos son solo una referencia y varían según el equipo.
+\end{itemize}

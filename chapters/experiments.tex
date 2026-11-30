@@ -1,0 +1,69 @@
+\chapter{Reproducción de las pruebas}
+\label{ch:experimentos}
+
+El reporte técnico presenta los resultados de las pruebas de desempeño y de seguridad. Este capítulo indica cómo repetirlas; los protocolos completos están en la carpeta \ruta{docs/} y los scripts en \ruta{tools/experimentos/}.
+
+\section{Entorno de dos máquinas virtuales}
+
+Las pruebas distribuidas locales se realizaron con dos máquinas virtuales de Ubuntu 24.04 en VirtualBox, cada una con 2 vCPU y 4~GiB de RAM:
+
+\begin{itemize}
+    \item \textbf{Servidor} (\ruta{192.168.56.102}): MySQL y probador, con \ruta{compose.server.yml}.
+    \item \textbf{Cliente} (\ruta{192.168.56.101}): verificador e interfaz, con \ruta{compose.client.yml}. En el laboratorio, esta máquina también hizo las veces de Propietario.
+\end{itemize}
+
+Cada máquina tiene un adaptador NAT para instalar paquetes y otro en la misma red \textit{Host-Only} de VirtualBox, por el que se comunican el probador y el verificador. El despliegue es el del Capítulo~\ref{ch:contenedores}, sustituyendo \texttt{IP} por la dirección del servidor.
+
+Antes de medir, el script \ruta{registrar_entorno.sh} guarda la configuración de cada máquina (versiones, revisión del código y recursos) sin incluir credenciales ni claves:
+
+\begin{minted}{bash}
+bash tools/experimentos/registrar_entorno.sh servidor    # en la VM servidor
+bash tools/experimentos/registrar_entorno.sh cliente     # en la VM cliente
+\end{minted}
+
+Los resultados se guardan en \ruta{~/tt_resultados/}.
+
+\section{Pruebas de seguridad}
+
+El script \ruta{probar_seguridad.py} se ejecuta en el cliente. Solicita \ruta{C4 6 8} al probador remoto, guarda la respuesta original y verifica copias alteradas (un bit cambiado, respuesta truncada, un byte adicional, respuesta de otra consulta, entre otras). No modifica la base ni el estado autenticado.
+
+\begin{minted}{bash}
+python3 tools/experimentos/probar_seguridad.py --server 192.168.56.102:7070
+\end{minted}
+
+La respuesta original debe aceptarse (código 0) y todas las alteradas deben rechazarse (código 3). Un código 1 indica un problema de ejecución, no un rechazo criptográfico. La alteración controlada de una fila en MySQL se realiza como en la Sección~\ref{sec:demo-alteracion}, restaurando siempre el valor original. El protocolo completo está en \ruta{docs/pruebas_seguridad_2vm.md}.
+
+\section{Comparación con SQL directo}
+
+Para medir el costo de la verificación se puede habilitar, solo en el entorno de pruebas, una ruta de referencia que ejecuta la misma consulta en MySQL sin generar ni verificar pruebas. Está deshabilitada por omisión y no acepta SQL arbitrario, solo las formas C1 a C14. Se activa con una variable de entorno antes de levantar los contenedores:
+
+\begin{minted}{bash}
+export TT_ENABLE_DIRECT_BENCH=1
+docker compose up -d --build --force-recreate
+\end{minted}
+
+En el catálogo de la interfaz aparecen entonces dos botones: \textbf{Consultar y verificar} y \textbf{SQL directo (sin verificar)}. En el despliegue dividido, la variable se exporta en las dos máquinas. Antes de comparar tiempos, \ruta{validar_equivalencia.py} comprueba que ambas rutas devuelven el mismo resultado:
+
+\begin{minted}{bash}
+python3 tools/experimentos/validar_equivalencia.py --url http://127.0.0.1:8080 --all
+\end{minted}
+
+Al terminar se desactiva con \ruta{unset TT_ENABLE_DIRECT_BENCH} y se vuelven a crear los contenedores. La metodología de medición se describe en \ruta{docs/comparacion_rendimiento.md}, \ruta{docs/protocolo_experimental.md} y \ruta{docs/experimentos_pareados.md}.
+
+\section{Escenarios de 1\,000 y 2\,000 alumnos}
+
+Los escenarios de mayor tamaño usan datos, volúmenes, claves y estados autenticados separados, de modo que no sobrescriben el escenario de 500 alumnos. El script \ruta{preparar_escala.sh} genera los datos de cada escenario y los archivos \ruta{compose.scale.*.yml} levantan sus servicios en puertos distintos (base en 3307, probador en 7071 e interfaz en 8081):
+
+\begin{minted}{bash}
+bash tools/experimentos/preparar_escala.sh 1000
+export TT_SCALE=1000 TT_DB_PASS=app_pass_2026
+docker compose -f compose.scale.owner.yml up -d db
+
+export TT_DB_HOST=127.0.0.1 TT_DB_PORT=3307
+./build/owner/tt_owner init --q 32000 --out bench_data/1000/keys
+./build/owner/tt_owner setup --keys bench_data/1000/keys --out bench_data/1000/setup
+./build/owner/tt_owner publish --keys bench_data/1000/keys \
+      --state bench_data/1000/setup --out bench_data/1000/deploy
+\end{minted}
+
+Para 2\,000 alumnos se usa \ruta{2000} y $q = 65\,000$. La transferencia al servidor y el arranque de cada lado están en \ruta{docs/escalabilidad_2vm.md}. No debe ejecutarse \ruta{docker compose down -v} sobre un escenario que se desee conservar, porque elimina sus datos.

@@ -1,0 +1,33 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+TT\PYGZhy{}IntegriDB/
+|\PYGZhy{}\PYGZhy{} CMakeLists.txt          construccion de todo el codigo C++
+|\PYGZhy{}\PYGZhy{} Dockerfile              imagenes del probador y del verificador
+|\PYGZhy{}\PYGZhy{} docker\PYGZhy{}compose.yml      servicios en una sola maquina: db, prover y verifier
+|\PYGZhy{}\PYGZhy{} compose.server.yml      lado servidor (nube o VM servidor): db y prover
+|\PYGZhy{}\PYGZhy{} compose.client.yml      lado cliente: verifier con la interfaz
+|\PYGZhy{}\PYGZhy{} compose.scale.*.yml     escenarios de 1,000 y 2,000 alumnos
+|\PYGZhy{}\PYGZhy{} academic\PYGZus{}records\PYGZus{}db/    base de datos del caso de prueba
+|   |\PYGZhy{}\PYGZhy{} init/01\PYGZus{}schema.sql      esquema: program, student, course, academic\PYGZus{}record
+|   |\PYGZhy{}\PYGZhy{} init/02\PYGZus{}seed\PYGZus{}data.sql   datos sinteticos (500 alumnos)
+|   `\PYGZhy{}\PYGZhy{} tools/                  generador de datos y notas de uso (USAGE.txt)
+|\PYGZhy{}\PYGZhy{} core/                   nucleo del esquema (sin MySQL ni red)
+|   |\PYGZhy{}\PYGZhy{} include/tt/crypto/      grupo BN254, aleatoriedad, SHA\PYGZhy{}256 y Enc (AES\PYGZhy{}128\PYGZhy{}CBC)
+|   |\PYGZhy{}\PYGZhy{} include/tt/aso/         claves y acumulador del bloque ASO
+|   |\PYGZhy{}\PYGZhy{} include/tt/ait/         arbol de intervalos autenticado
+|   |\PYGZhy{}\PYGZhy{} include/tt/merkle/      arbol de Merkle de las filas
+|   |\PYGZhy{}\PYGZhy{} include/tt/db/          modelo de tablas, hash de fila y puertos de lectura
+|   |\PYGZhy{}\PYGZhy{} include/tt/io/          archivos binarios y escritura atomica
+|   |\PYGZhy{}\PYGZhy{} include/tt/scheme/      Init, Setup, digest, base autenticada y catalogo
+|   `\PYGZhy{}\PYGZhy{} include/tt/query/       Prove y Verify de C1 a C14, formato de la respuesta
+|\PYGZhy{}\PYGZhy{} cli/                    utilidades de linea de comandos de los tres programas
+|\PYGZhy{}\PYGZhy{} mysql/                  adaptador de MySQL (libmysqlclient)
+|\PYGZhy{}\PYGZhy{} net/                    comunicacion probador \PYGZlt{}\PYGZhy{}\PYGZgt{} verificador (HTTP)
+|\PYGZhy{}\PYGZhy{} ui/                     interfaz web: servidor local y pagina (ui/web)
+|\PYGZhy{}\PYGZhy{} third\PYGZus{}party/            cpp\PYGZhy{}httplib (copia fija, licencia MIT)
+|\PYGZhy{}\PYGZhy{} owner/                  Propietario de datos: init, setup, publish y catalog
+|\PYGZhy{}\PYGZhy{} prover/                 modulo probador: serve y answer
+|\PYGZhy{}\PYGZhy{} verifier/               modulo verificador: query, verify, ping y ui
+|\PYGZhy{}\PYGZhy{} tests/                  pruebas automaticas
+|\PYGZhy{}\PYGZhy{} tools/experimentos/     scripts de las pruebas de desempeno y de seguridad
+`\PYGZhy{}\PYGZhy{} docs/                   decisiones de implementacion y protocolos de prueba
+\end{MintedVerbatim}

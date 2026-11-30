@@ -1,0 +1,6 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+docker\PYG{+w}{ }compose\PYG{+w}{ }\PYG{n+nb}{exec}\PYG{+w}{ }verifier\PYG{+w}{ }tt\PYGZus{}verifier\PYG{+w}{ }query\PYG{+w}{ }C4\PYG{+w}{ }\PYG{l+m}{6}\PYG{+w}{ }\PYG{l+m}{8}\PYG{+w}{ }\PYGZhy{}\PYGZhy{}keys\PYG{+w}{ }/srv/tt/verifier\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{                    }\PYGZhy{}\PYGZhy{}delta\PYG{+w}{ }/srv/tt/verifier/delta.txt
+./build/verifier/tt\PYGZus{}verifier\PYG{+w}{ }query\PYG{+w}{ }C14\PYG{+w}{ }\PYG{l+m}{1}\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{        }\PYGZhy{}\PYGZhy{}keys\PYG{+w}{ }deploy/verifier\PYG{+w}{ }\PYGZhy{}\PYGZhy{}delta\PYG{+w}{ }deploy/verifier/delta.txt
+\end{MintedVerbatim}

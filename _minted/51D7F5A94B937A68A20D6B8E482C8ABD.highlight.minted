@@ -1,0 +1,5 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+\PYG{n+nb}{export}\PYG{+w}{ }\PYG{n+nv}{TT\PYGZus{}DB\PYGZus{}PASS}\PYG{o}{=}app\PYGZus{}pass\PYGZus{}2026
+docker\PYG{+w}{ }compose\PYG{+w}{ }up\PYG{+w}{ }\PYGZhy{}d\PYG{+w}{ }\PYGZhy{}\PYGZhy{}build
+docker\PYG{+w}{ }compose\PYG{+w}{ }ps\PYG{+w}{                  }\PYG{c+c1}{\PYGZsh{} esperar \PYGZdq{}healthy\PYGZdq{} en los tres}
+\end{MintedVerbatim}

@@ -1,0 +1,111 @@
+\chapter{Interfaz web de control escolar}
+\label{ch:interfaz}
+
+La interfaz es una página web de control escolar servida por el propio módulo verificador. La página no verifica nada por su cuenta: cada consulta se envía al probador, se verifica en el verificador con $\delta$ y la clave pública, y la página solo muestra el veredicto (verificada, rechazada o sin respuesta) y el resultado verificado.
+
+\section{Iniciar la interfaz}
+
+Con el probador en ejecución (Capítulo~\ref{ch:uso}), en otra terminal:
+
+\begin{minted}{bash}
+./build/verifier/tt_verifier ui \
+        --keys deploy/verifier --delta deploy/verifier/delta.txt
+\end{minted}
+
+Después se abre \url{http://127.0.0.1:8080} en el navegador de la misma máquina. La interfaz se detiene con \texttt{Ctrl+C}. Sus opciones se resumen en la Tabla~\ref{tab:opciones-ui}.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{| L{3.4cm} | L{4.6cm} | L{5cm} |}
+\hline
+\textbf{Opción} & \textbf{Por omisión} & \textbf{Para qué} \\
+\hline
+\ruta{--server host:puerto} & \ruta{TT_PROVER_ADDR} o \ruta{127.0.0.1:7070} & Dirección del probador. \\
+\hline
+\ruta{--keys}, \ruta{--delta} & \ruta{keys}, \ruta{setup/delta.txt} & Material público del cliente. \\
+\hline
+\ruta{--host} & \ruta{127.0.0.1} & Dónde escucha la interfaz. \\
+\hline
+\ruta{--port} & \ruta{8080} & Puerto de la interfaz. \\
+\hline
+\ruta{--web} & \ruta{ui/web} del código & Carpeta de la página. \\
+\hline
+\ruta{--timeout} & 600~s & Espera máxima por cada respuesta del probador. \\
+\hline
+\end{tabular}
+\caption{Opciones de \ruta{tt_verifier ui}.}
+\label{tab:opciones-ui}
+\end{table}
+
+Por seguridad, la interfaz solo escucha en la propia computadora: el veredicto viaja sin protección entre el verificador y el navegador, por lo que no debe abrirse a la red (\ruta{--host 0.0.0.0}) salvo dentro de una red de confianza, como la de Docker.
+
+\section{Vistas}
+
+La interfaz tiene dos vistas:
+
+\begin{itemize}
+    \item \textbf{Expediente del alumno.} A partir de una boleta arma la ficha del alumno, sus indicadores y su historial académico. Cada parte es una consulta distinta que se verifica por separado (Tabla~\ref{tab:expediente}), y cada una muestra su propio sello de verificación.
+    \item \textbf{Catálogo de consultas.} Permite ejecutar cualquiera de las consultas C1 a C14 con sus parámetros, así como las consultas no verificables N1 a N5, que se muestran con un sello naranja de \emph{no verificado}.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{| L{5.2cm} | L{7.8cm} |}
+\hline
+\textbf{Parte del expediente} & \textbf{Consulta} \\
+\hline
+Ficha (nombre, boleta e ingreso) & \ruta{C1 <boleta>} \\
+\hline
+Programa académico & \ruta{range program program_id p p} \\
+\hline
+Historial académico & \ruta{C2 <alumno>} \\
+\hline
+Nombre y créditos de cada unidad & \ruta{range course course_id <min> <max>} \\
+\hline
+Promedio general & \ruta{C10 <alumno>} \\
+\hline
+Evaluaciones no acreditadas & \ruta{C11 <alumno>} \\
+\hline
+Calificación mínima & \ruta{C13 <alumno>} \\
+\hline
+Extraordinarios y ETS & \ruta{C12 <alumno> 2} y \ruta{C12 <alumno> 3} \\
+\hline
+Créditos aprobados & \ruta{C14 <alumno>} \\
+\hline
+\end{tabular}
+\caption{Consultas con que se arma el expediente de un alumno.}
+\label{tab:expediente}
+\end{table}
+
+La Figura~\ref{fig:interfaz-expediente} muestra un expediente con todas sus partes verificadas. Si se altera la base en el servidor, como en la Sección~\ref{sec:demo-alteracion}, las partes que dependen de la fila modificada se marcan como rechazadas (Figura~\ref{fig:interfaz-alterada}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{img/interfaz_expediente.png}
+\caption{Expediente de un alumno con todas sus partes verificadas.}
+\label{fig:interfaz-expediente}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{img/interfaz_alterada.png}
+\caption{El mismo expediente después de alterar la calificación del registro 14 en el servidor.}
+\label{fig:interfaz-alterada}
+\end{figure}
+
+\section{Tiempos y bitácora}
+
+Cada consulta muestra el desglose de tiempos del probador (generación de la prueba, codificación, cola y manejo HTTP), el tiempo de verificación y una estimación de la sobrecarga de la red. El registro de mediciones de la sesión se exporta con el botón \textbf{Exportar CSV}; no incluye filas del resultado y se pierde al recargar la página. Los tiempos que informa el probador son informativos y no forman parte de lo que se verifica.
+
+La terminal donde se ejecuta \ruta{tt_verifier ui} lleva una bitácora con el veredicto y los tiempos de cada consulta, por ejemplo:
+
+\begin{minted}[fontsize=\scriptsize]{text}
+[ui] "C14 1" -> verificada: SUM = 3465 decimas de credito (346.5 creditos); ...; probador 7.89 s (41.9 KB), verificacion 0.03 s
+[ui] "C2 1" -> RECHAZADA: la fila con record_id = 14 no es autentica: ...
+\end{minted}
+
+Los detalles de diseño de la interfaz se encuentran en \ruta{docs/interfaz.md}.

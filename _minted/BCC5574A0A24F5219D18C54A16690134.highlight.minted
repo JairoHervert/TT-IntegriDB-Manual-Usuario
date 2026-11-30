@@ -1,0 +1,57 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+\PYG{c+c1}{\PYGZhy{}\PYGZhy{} Esquema generado por generate\PYGZus{}synthetic\PYGZus{}data.py (TT 2026\PYGZhy{}B143).}
+\PYG{k}{SET}\PYG{+w}{ }\PYG{k}{NAMES}\PYG{+w}{ }\PYG{n}{utf8mb4}\PYG{p}{;}
+
+\PYG{k}{DROP}\PYG{+w}{ }\PYG{k}{TABLE}\PYG{+w}{ }\PYG{k}{IF}\PYG{+w}{ }\PYG{k}{EXISTS}\PYG{+w}{ }\PYG{n}{academic\PYGZus{}record}\PYG{p}{;}
+\PYG{k}{DROP}\PYG{+w}{ }\PYG{k}{TABLE}\PYG{+w}{ }\PYG{k}{IF}\PYG{+w}{ }\PYG{k}{EXISTS}\PYG{+w}{ }\PYG{n}{student}\PYG{p}{;}
+\PYG{k}{DROP}\PYG{+w}{ }\PYG{k}{TABLE}\PYG{+w}{ }\PYG{k}{IF}\PYG{+w}{ }\PYG{k}{EXISTS}\PYG{+w}{ }\PYG{n}{course}\PYG{p}{;}
+\PYG{k}{DROP}\PYG{+w}{ }\PYG{k}{TABLE}\PYG{+w}{ }\PYG{k}{IF}\PYG{+w}{ }\PYG{k}{EXISTS}\PYG{+w}{ }\PYG{n}{program}\PYG{p}{;}
+
+\PYG{k}{CREATE}\PYG{+w}{ }\PYG{k}{TABLE}\PYG{+w}{ }\PYG{n}{program}\PYG{+w}{ }\PYG{p}{(}
+\PYG{+w}{  }\PYG{n}{program\PYGZus{}id}\PYG{+w}{   }\PYG{n+nb}{INT}\PYG{+w}{          }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{program\PYGZus{}code}\PYG{+w}{ }\PYG{n+nb}{VARCHAR}\PYG{p}{(}\PYG{l+m+mi}{10}\PYG{p}{)}\PYG{+w}{  }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{program\PYGZus{}name}\PYG{+w}{ }\PYG{n+nb}{VARCHAR}\PYG{p}{(}\PYG{l+m+mi}{100}\PYG{p}{)}\PYG{+w}{ }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{pk\PYGZus{}program}\PYG{+w}{ }\PYG{k}{PRIMARY}\PYG{+w}{ }\PYG{k}{KEY}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{program\PYGZus{}id}\PYG{p}{),}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{uq\PYGZus{}program\PYGZus{}code}\PYG{+w}{ }\PYG{k}{UNIQUE}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{program\PYGZus{}code}\PYG{p}{)}
+\PYG{p}{)}\PYG{+w}{ }\PYG{n}{ENGINE}\PYG{o}{=}\PYG{n}{InnoDB}\PYG{+w}{ }\PYG{k}{COMMENT}\PYG{o}{=}\PYG{l+s+s1}{\PYGZsq{}Programa academico (carrera)\PYGZsq{}}\PYG{p}{;}
+
+\PYG{k}{CREATE}\PYG{+w}{ }\PYG{k}{TABLE}\PYG{+w}{ }\PYG{n}{student}\PYG{+w}{ }\PYG{p}{(}
+\PYG{+w}{  }\PYG{n}{student\PYGZus{}id}\PYG{+w}{        }\PYG{n+nb}{INT}\PYG{+w}{         }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{enrollment\PYGZus{}number}\PYG{+w}{ }\PYG{n+nb}{BIGINT}\PYG{+w}{      }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{+w}{ }\PYG{k}{COMMENT}\PYG{+w}{ }\PYG{l+s+s1}{\PYGZsq{}Boleta\PYGZsq{}}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{first\PYGZus{}name}\PYG{+w}{        }\PYG{n+nb}{VARCHAR}\PYG{p}{(}\PYG{l+m+mi}{60}\PYG{p}{)}\PYG{+w}{ }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{paternal\PYGZus{}surname}\PYG{+w}{  }\PYG{n+nb}{VARCHAR}\PYG{p}{(}\PYG{l+m+mi}{60}\PYG{p}{)}\PYG{+w}{ }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{maternal\PYGZus{}surname}\PYG{+w}{  }\PYG{n+nb}{VARCHAR}\PYG{p}{(}\PYG{l+m+mi}{60}\PYG{p}{)}\PYG{+w}{ }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{program\PYGZus{}id}\PYG{+w}{        }\PYG{n+nb}{INT}\PYG{+w}{         }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{admission\PYGZus{}term}\PYG{+w}{    }\PYG{n+nb}{INT}\PYG{+w}{         }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{+w}{ }\PYG{k}{COMMENT}\PYG{+w}{ }\PYG{l+s+s1}{\PYGZsq{}Periodo de ingreso: anio*10 + semestre; 20261 = 2026\PYGZhy{}1\PYGZsq{}}\PYG{p}{,}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{pk\PYGZus{}student}\PYG{+w}{ }\PYG{k}{PRIMARY}\PYG{+w}{ }\PYG{k}{KEY}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{student\PYGZus{}id}\PYG{p}{),}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{uq\PYGZus{}student\PYGZus{}enrollment}\PYG{+w}{ }\PYG{k}{UNIQUE}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{enrollment\PYGZus{}number}\PYG{p}{),}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{fk\PYGZus{}student\PYGZus{}program}\PYG{+w}{ }\PYG{k}{FOREIGN}\PYG{+w}{ }\PYG{k}{KEY}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{program\PYGZus{}id}\PYG{p}{)}\PYG{+w}{ }\PYG{k}{REFERENCES}\PYG{+w}{ }\PYG{n}{program}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{program\PYGZus{}id}\PYG{p}{),}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{ck\PYGZus{}student\PYGZus{}admission\PYGZus{}term}\PYG{+w}{ }\PYG{k}{CHECK}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{admission\PYGZus{}term}\PYG{+w}{ }\PYG{o}{\PYGZpc{}}\PYG{+w}{ }\PYG{l+m+mi}{10}\PYG{+w}{ }\PYG{k}{IN}\PYG{+w}{ }\PYG{p}{(}\PYG{l+m+mi}{1}\PYG{p}{,}\PYG{+w}{ }\PYG{l+m+mi}{2}\PYG{p}{))}
+\PYG{p}{)}\PYG{+w}{ }\PYG{n}{ENGINE}\PYG{o}{=}\PYG{n}{InnoDB}\PYG{+w}{ }\PYG{k}{COMMENT}\PYG{o}{=}\PYG{l+s+s1}{\PYGZsq{}Alumno\PYGZsq{}}\PYG{p}{;}
+
+\PYG{k}{CREATE}\PYG{+w}{ }\PYG{k}{TABLE}\PYG{+w}{ }\PYG{n}{course}\PYG{+w}{ }\PYG{p}{(}
+\PYG{+w}{  }\PYG{n}{course\PYGZus{}id}\PYG{+w}{      }\PYG{n+nb}{INT}\PYG{+w}{          }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{course\PYGZus{}code}\PYG{+w}{    }\PYG{n+nb}{VARCHAR}\PYG{p}{(}\PYG{l+m+mi}{10}\PYG{p}{)}\PYG{+w}{  }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{course\PYGZus{}name}\PYG{+w}{    }\PYG{n+nb}{VARCHAR}\PYG{p}{(}\PYG{l+m+mi}{100}\PYG{p}{)}\PYG{+w}{ }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{credits\PYGZus{}tenths}\PYG{+w}{ }\PYG{n+nb}{INT}\PYG{+w}{          }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{+w}{ }\PYG{k}{COMMENT}\PYG{+w}{ }\PYG{l+s+s1}{\PYGZsq{}Creditos en decimas: 75 = 7.5\PYGZsq{}}\PYG{p}{,}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{pk\PYGZus{}course}\PYG{+w}{ }\PYG{k}{PRIMARY}\PYG{+w}{ }\PYG{k}{KEY}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{course\PYGZus{}id}\PYG{p}{),}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{uq\PYGZus{}course\PYGZus{}code}\PYG{+w}{ }\PYG{k}{UNIQUE}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{course\PYGZus{}code}\PYG{p}{),}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{ck\PYGZus{}course\PYGZus{}credits}\PYG{+w}{ }\PYG{k}{CHECK}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{credits\PYGZus{}tenths}\PYG{+w}{ }\PYG{o}{\PYGZgt{}}\PYG{+w}{ }\PYG{l+m+mi}{0}\PYG{p}{)}
+\PYG{p}{)}\PYG{+w}{ }\PYG{n}{ENGINE}\PYG{o}{=}\PYG{n}{InnoDB}\PYG{+w}{ }\PYG{k}{COMMENT}\PYG{o}{=}\PYG{l+s+s1}{\PYGZsq{}Unidad de aprendizaje\PYGZsq{}}\PYG{p}{;}
+
+\PYG{k}{CREATE}\PYG{+w}{ }\PYG{k}{TABLE}\PYG{+w}{ }\PYG{n}{academic\PYGZus{}record}\PYG{+w}{ }\PYG{p}{(}
+\PYG{+w}{  }\PYG{n}{record\PYGZus{}id}\PYG{+w}{       }\PYG{n+nb}{INT}\PYG{+w}{     }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{student\PYGZus{}id}\PYG{+w}{      }\PYG{n+nb}{INT}\PYG{+w}{     }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{course\PYGZus{}id}\PYG{+w}{       }\PYG{n+nb}{INT}\PYG{+w}{     }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{term\PYGZus{}code}\PYG{+w}{       }\PYG{n+nb}{INT}\PYG{+w}{     }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{+w}{ }\PYG{k}{COMMENT}\PYG{+w}{ }\PYG{l+s+s1}{\PYGZsq{}Periodo de la evaluacion, mismo formato que admission\PYGZus{}term\PYGZsq{}}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{evaluation\PYGZus{}type}\PYG{+w}{ }\PYG{n}{TINYINT}\PYG{+w}{ }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{+w}{ }\PYG{k}{COMMENT}\PYG{+w}{ }\PYG{l+s+s1}{\PYGZsq{}1 ordinaria, 2 extraordinaria, 3 ETS, 4 ETS especial, 5 saberes previos/equivalencia\PYGZsq{}}\PYG{p}{,}
+\PYG{+w}{  }\PYG{n}{grade}\PYG{+w}{           }\PYG{n}{TINYINT}\PYG{+w}{ }\PYG{k}{NOT}\PYG{+w}{ }\PYG{k}{NULL}\PYG{+w}{ }\PYG{k}{COMMENT}\PYG{+w}{ }\PYG{l+s+s1}{\PYGZsq{}Escala registrada 5 a 10; aprobatoria desde 6\PYGZsq{}}\PYG{p}{,}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{pk\PYGZus{}academic\PYGZus{}record}\PYG{+w}{ }\PYG{k}{PRIMARY}\PYG{+w}{ }\PYG{k}{KEY}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{record\PYGZus{}id}\PYG{p}{),}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{uq\PYGZus{}academic\PYGZus{}record}\PYG{+w}{ }\PYG{k}{UNIQUE}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{student\PYGZus{}id}\PYG{p}{,}\PYG{+w}{ }\PYG{n}{course\PYGZus{}id}\PYG{p}{,}\PYG{+w}{ }\PYG{n}{term\PYGZus{}code}\PYG{p}{,}\PYG{+w}{ }\PYG{n}{evaluation\PYGZus{}type}\PYG{p}{),}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{fk\PYGZus{}record\PYGZus{}student}\PYG{+w}{ }\PYG{k}{FOREIGN}\PYG{+w}{ }\PYG{k}{KEY}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{student\PYGZus{}id}\PYG{p}{)}\PYG{+w}{ }\PYG{k}{REFERENCES}\PYG{+w}{ }\PYG{n}{student}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{student\PYGZus{}id}\PYG{p}{),}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{fk\PYGZus{}record\PYGZus{}course}\PYG{+w}{  }\PYG{k}{FOREIGN}\PYG{+w}{ }\PYG{k}{KEY}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{course\PYGZus{}id}\PYG{p}{)}\PYG{+w}{  }\PYG{k}{REFERENCES}\PYG{+w}{ }\PYG{n}{course}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{course\PYGZus{}id}\PYG{p}{),}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{ck\PYGZus{}record\PYGZus{}term}\PYG{+w}{       }\PYG{k}{CHECK}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{term\PYGZus{}code}\PYG{+w}{ }\PYG{o}{\PYGZpc{}}\PYG{+w}{ }\PYG{l+m+mi}{10}\PYG{+w}{ }\PYG{k}{IN}\PYG{+w}{ }\PYG{p}{(}\PYG{l+m+mi}{1}\PYG{p}{,}\PYG{+w}{ }\PYG{l+m+mi}{2}\PYG{p}{)),}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{ck\PYGZus{}record\PYGZus{}eval\PYGZus{}type}\PYG{+w}{  }\PYG{k}{CHECK}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{evaluation\PYGZus{}type}\PYG{+w}{ }\PYG{k}{BETWEEN}\PYG{+w}{ }\PYG{l+m+mi}{1}\PYG{+w}{ }\PYG{k}{AND}\PYG{+w}{ }\PYG{l+m+mi}{5}\PYG{p}{),}
+\PYG{+w}{  }\PYG{k}{CONSTRAINT}\PYG{+w}{ }\PYG{n}{ck\PYGZus{}record\PYGZus{}grade}\PYG{+w}{      }\PYG{k}{CHECK}\PYG{+w}{ }\PYG{p}{(}\PYG{n}{grade}\PYG{+w}{ }\PYG{k}{BETWEEN}\PYG{+w}{ }\PYG{l+m+mi}{5}\PYG{+w}{ }\PYG{k}{AND}\PYG{+w}{ }\PYG{l+m+mi}{10}\PYG{p}{)}
+\PYG{p}{)}\PYG{+w}{ }\PYG{n}{ENGINE}\PYG{o}{=}\PYG{n}{InnoDB}\PYG{+w}{ }\PYG{k}{COMMENT}\PYG{o}{=}\PYG{l+s+s1}{\PYGZsq{}Evaluacion de un alumno en una unidad de aprendizaje, en un periodo y bajo un tipo de evaluacion\PYGZsq{}}\PYG{p}{;}
+\end{MintedVerbatim}

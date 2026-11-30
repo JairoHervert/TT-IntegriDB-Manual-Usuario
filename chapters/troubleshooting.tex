@@ -1,0 +1,45 @@
+\chapter{Solución de problemas}
+\label{ch:problemas}
+
+La Tabla~\ref{tab:problemas} reúne los problemas que se presentaron durante el desarrollo y las pruebas, junto con su solución.
+
+\begin{longtable}{| L{5.2cm} | L{7.8cm} |}
+\hline
+\textbf{Síntoma} & \textbf{Causa y solución} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Síntoma} & \textbf{Causa y solución} \\
+\hline
+\endhead
+El contenedor \ruta{tt_db} se queda en \texttt{Restarting} y la bitácora dice \texttt{Permission denied}. & Docker no puede leer \ruta{academic_records_db/init/}. Trabajar en una ruta nativa de Linux (no en la carpeta compartida de VirtualBox), ejecutar \ruta{chmod -R a+rX academic_records_db} y recrear la base con \ruta{docker compose down -v && docker compose up -d db}. \\
+\hline
+\texttt{Access denied for user 'app\_user'} aunque \ruta{tt_db} aparezca como \texttt{healthy}. & El volumen de datos quedó de un intento anterior que no terminó, por lo que no se creó el usuario ni se ejecutó \ruta{init/}. Borrar el volumen con \ruta{docker compose down -v}, comprobar con \ruta{docker volume ls} que ya no aparece \ruta{tt-integridb_tt_db_data} y levantar de nuevo. \\
+\hline
+El puerto 3306 está ocupado. & Hay otro contenedor o servicio de MySQL en ejecución. Detenerlo (\ruta{docker ps -a} para identificarlo) o usar otro puerto. \\
+\hline
+Un programa termina con \texttt{falta la variable de entorno TT\_DB\_PASS}. & Ejecutar \ruta{export TT_DB_PASS=app_pass_2026} en la misma terminal. En Docker, exportarla antes de \ruta{docker compose up} y recrear el contenedor. \\
+\hline
+CMake no encuentra \ruta{bn.h} o la biblioteca \ruta{zm}. & ate-pairing no está compilada o está en otra ruta. Compilarla (Capítulo~\ref{ch:requisitos}) o indicar \ruta{-DATE_PAIRING_DIR=/ruta}. \\
+\hline
+\ruta{tt_owner setup} falla porque el plan no corresponde a la base. & El plan \ruta{queries} está definido para las cuatro tablas del caso de prueba. Para otra base se usa \ruta{--trees full}. \\
+\hline
+\ruta{tt_owner init} o \ruta{setup} se niegan a escribir. & Ya existen claves o un estado en la carpeta de salida. Usar otra carpeta con \ruta{--out}; \ruta{--force} solo si se desea reemplazarlos, sabiendo que invalida lo publicado. \\
+\hline
+\ruta{ping} indica que el estado no coincide (código 1). & El cliente tiene un $\delta$ distinto del que cargó el probador. Publicar de nuevo, entregar la carpeta correcta a cada módulo y reiniciar el probador. \\
+\hline
+El verificador indica que la clave pública no corresponde a $\delta$. & La clave proviene de otra ejecución de \textsf{Init}. Usar la clave del mismo \textsf{Init} con el que se ejecutó \textsf{Setup}. \\
+\hline
+Todas las respuestas se rechazan después de recargar la base. & Los datos ya no son los que se autenticaron. Repetir \textsf{Setup} y \textsf{publish}, o regresar los datos originales. \\
+\hline
+El verificador termina con código 4. & No hubo conexión con el probador o se agotó el tiempo de espera. Revisar que el probador esté en ejecución, la dirección (\ruta{--server} o \ruta{TT_PROVER_ADDR}) y el firewall. Para consultas grandes, aumentar \ruta{--timeout}. \\
+\hline
+C7 a C14 responden con error. & El probador se inició sin \ruta{--keys}. Reiniciarlo indicando la carpeta con la clave pública. \\
+\hline
+La máquina virtual se congela al levantar los contenedores. & Falta memoria. Cerrar programas pesados en el equipo anfitrión o asignar más RAM a la máquina virtual (al menos 4~GiB). \\
+\hline
+\caption{Problemas frecuentes y su solución.}
+\label{tab:problemas}
+\end{longtable}
+
+Los pasos completos para borrar bases anteriores y reconstruir la base del caso de prueba desde cero se encuentran en \ruta{academic_records_db/tools/USAGE.txt}.

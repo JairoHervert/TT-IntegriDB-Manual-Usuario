@@ -1,5 +1,127 @@
-\chapter{Estructura del repositorio}
+\chapter{Obtención del código y estructura del repositorio}
+\label{ch:repositorio}
 
-% Organización de carpetas del repositorio TT-IntegriDB y función de cada una.
-% Origen: anexo F del reporte (repositorio de la implementación) y sección de
-% preparación del proyecto en C++.
+\section{Obtención del código}
+
+El código fuente, las pruebas automáticas, los archivos de despliegue y la documentación técnica se encuentran en el repositorio de GitHub del proyecto:
+
+\begin{center}
+\url{https://github.com/JairoHervert/TT-IntegriDB}
+\end{center}
+
+\begin{minted}{bash}
+git clone https://github.com/JairoHervert/TT-IntegriDB.git ~/TT-IntegriDB
+cd ~/TT-IntegriDB
+\end{minted}
+
+Si el repositorio no es accesible, se debe solicitar acceso a los autores. El archivo \ruta{README.md} de la raíz resume los comandos de este manual.
+
+\section{Estructura de carpetas}
+
+El repositorio se organiza en una carpeta por componente (Listado~\ref{lst:estructura-repo}). Toda la lógica criptográfica se concentra en \ruta{core/}, que no depende de MySQL ni de la red; los tres programas son delgados y solo leen o escriben datos (base de datos, archivos o red) antes de llamar al núcleo.
+
+\begin{listing}[H]
+\begin{minted}[fontsize=\scriptsize]{text}
+TT-IntegriDB/
+|-- CMakeLists.txt          construccion de todo el codigo C++
+|-- Dockerfile              imagenes del probador y del verificador
+|-- docker-compose.yml      servicios en una sola maquina: db, prover y verifier
+|-- compose.server.yml      lado servidor (nube o VM servidor): db y prover
+|-- compose.client.yml      lado cliente: verifier con la interfaz
+|-- compose.scale.*.yml     escenarios de 1,000 y 2,000 alumnos
+|-- academic_records_db/    base de datos del caso de prueba
+|   |-- init/01_schema.sql      esquema: program, student, course, academic_record
+|   |-- init/02_seed_data.sql   datos sinteticos (500 alumnos)
+|   `-- tools/                  generador de datos y notas de uso (USAGE.txt)
+|-- core/                   nucleo del esquema (sin MySQL ni red)
+|   |-- include/tt/crypto/      grupo BN254, aleatoriedad, SHA-256 y Enc (AES-128-CBC)
+|   |-- include/tt/aso/         claves y acumulador del bloque ASO
+|   |-- include/tt/ait/         arbol de intervalos autenticado
+|   |-- include/tt/merkle/      arbol de Merkle de las filas
+|   |-- include/tt/db/          modelo de tablas, hash de fila y puertos de lectura
+|   |-- include/tt/io/          archivos binarios y escritura atomica
+|   |-- include/tt/scheme/      Init, Setup, digest, base autenticada y catalogo
+|   `-- include/tt/query/       Prove y Verify de C1 a C14, formato de la respuesta
+|-- cli/                    utilidades de linea de comandos de los tres programas
+|-- mysql/                  adaptador de MySQL (libmysqlclient)
+|-- net/                    comunicacion probador <-> verificador (HTTP)
+|-- ui/                     interfaz web: servidor local y pagina (ui/web)
+|-- third_party/            cpp-httplib (copia fija, licencia MIT)
+|-- owner/                  Propietario de datos: init, setup, publish y catalog
+|-- prover/                 modulo probador: serve y answer
+|-- verifier/               modulo verificador: query, verify, ping y ui
+|-- tests/                  pruebas automaticas
+|-- tools/experimentos/     scripts de las pruebas de desempeno y de seguridad
+`-- docs/                   decisiones de implementacion y protocolos de prueba
+\end{minted}
+\caption{Estructura del repositorio \ruta{TT-IntegriDB}.}
+\label{lst:estructura-repo}
+\end{listing}
+
+\section{Archivos que se generan al usar el sistema}
+
+Al ejecutar los programas se crean las carpetas de la Tabla~\ref{tab:carpetas-generadas}. Ninguna de ellas se sube al repositorio (están en \ruta{.gitignore} y en \ruta{.dockerignore}), porque contienen material criptográfico o estado que depende de cada instalación.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{| L{2.8cm} | L{6.2cm} | L{3.8cm} |}
+\hline
+\textbf{Carpeta} & \textbf{Contenido} & \textbf{Quién la usa} \\
+\hline
+\ruta{build/} & Ejecutables y pruebas compiladas. & Todos. \\
+\hline
+\ruta{keys/} & \ruta{public_key.txt} (clave pública $pk$) y \ruta{secret_key.txt} (clave privada $sk_D$, con permisos 600). & Solo el Propietario. \\
+\hline
+\ruta{setup/} & \ruta{authenticated_db.bin} ($\widetilde{D}$) y \ruta{delta.txt} ($\delta$). & Propietario. \\
+\hline
+\ruta{deploy/prover/} & $\delta$, $\widetilde{D}$ y $pk$. & Módulo probador. \\
+\hline
+\ruta{deploy/verifier/} & $\delta$ y $pk$. & Módulo verificador. \\
+\hline
+\ruta{bench_data/} & Datos, claves y estados de los escenarios de 1\,000 y 2\,000 alumnos. & Pruebas de escalabilidad. \\
+\hline
+\end{tabular}
+\caption{Carpetas que se crean al usar el sistema.}
+\label{tab:carpetas-generadas}
+\end{table}
+
+\textbf{Importante:} el archivo \ruta{secret_key.txt} no debe copiarse al servidor, incluirse en una imagen de Docker ni subirse al repositorio. Si se pierde, es necesario repetir \textsf{Init} y \textsf{Setup}; si se filtra, cualquiera podría producir un estado autenticado válido.
+
+\section{Documentación técnica del repositorio}
+
+La carpeta \ruta{docs/} explica las decisiones de implementación de cada parte. La Tabla~\ref{tab:docs} indica qué documento consultar según el tema.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{| L{5.2cm} | L{7.8cm} |}
+\hline
+\textbf{Documento} & \textbf{Tema} \\
+\hline
+\ruta{setup.md} & Planes de árboles de \textsf{Setup} y costos medidos. \\
+\hline
+\ruta{consultas.md} & Generación y verificación de pruebas de C1 a C6. \\
+\hline
+\ruta{consultas_no_verificables.md} & Consultas N1 a N5, que se entregan sin prueba. \\
+\hline
+\ruta{red.md} & Protocolo HTTP entre el probador y el verificador. \\
+\hline
+\ruta{interfaz.md} & Interfaz web de control escolar. \\
+\hline
+\ruta{contenedores.md} & Imágenes y servicios de Docker. \\
+\hline
+\ruta{nube.md} & Despliegue con el probador en la nube. \\
+\hline
+\ruta{protocolo_experimental.md}, \ruta{experimentos_pareados.md}, \ruta{medicion_etapas.md}, \ruta{comparacion_rendimiento.md} & Metodología y herramientas de las pruebas de desempeño. \\
+\hline
+\ruta{pruebas_seguridad_2vm.md} & Pruebas de seguridad en dos máquinas virtuales. \\
+\hline
+\ruta{escalabilidad_2vm.md} & Escenarios de 1\,000 y 2\,000 alumnos. \\
+\hline
+\end{tabular}
+\caption{Documentos de la carpeta \ruta{docs/}.}
+\label{tab:docs}
+\end{table}

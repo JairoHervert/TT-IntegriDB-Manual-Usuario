@@ -1,0 +1,4 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+git\PYG{+w}{ }clone\PYG{+w}{ }https://github.com/JairoHervert/TT\PYGZhy{}IntegriDB.git\PYG{+w}{ }\PYGZti{}/TT\PYGZhy{}IntegriDB
+\PYG{n+nb}{cd}\PYG{+w}{ }\PYGZti{}/TT\PYGZhy{}IntegriDB
+\end{MintedVerbatim}

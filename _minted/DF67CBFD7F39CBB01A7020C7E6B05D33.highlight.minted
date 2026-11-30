@@ -1,0 +1,6 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+docker\PYG{+w}{ }compose\PYG{+w}{ }down\PYG{+w}{                          }\PYG{c+c1}{\PYGZsh{} apagar sin perder datos}
+docker\PYG{+w}{ }compose\PYG{+w}{ }up\PYG{+w}{ }\PYGZhy{}d\PYG{+w}{ }db\PYG{+w}{                      }\PYG{c+c1}{\PYGZsh{} volver a encender}
+docker\PYG{+w}{ }compose\PYG{+w}{ }down\PYG{+w}{ }\PYGZhy{}v\PYG{+w}{ }\PYG{o}{\PYGZam{}\PYGZam{}}\PYG{+w}{ }docker\PYG{+w}{ }compose\PYG{+w}{ }up\PYG{+w}{ }\PYGZhy{}d\PYG{+w}{ }db\PYG{+w}{   }\PYG{c+c1}{\PYGZsh{} borrar los datos y recargar desde init/}
+docker\PYG{+w}{ }compose\PYG{+w}{ }logs\PYG{+w}{ }db\PYG{+w}{ }\PYGZhy{}\PYGZhy{}tail\PYG{o}{=}\PYG{l+m}{50}\PYG{+w}{             }\PYG{c+c1}{\PYGZsh{} revisar la bitácora}
+\end{MintedVerbatim}

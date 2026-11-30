@@ -1,6 +1,7 @@
 % Manual de usuario del Trabajo Terminal 2026-B143.
 % Complementa al reporte técnico: aquí va el material operativo (requisitos,
-% estructura del repositorio, instalación y uso) que se retiró del reporte.
+% estructura del repositorio, instalación, uso y continuación del trabajo)
+% que no corresponde al reporte.
 \documentclass{ipn}
 
 \usepackage{ipnstyle}
@@ -12,10 +13,13 @@
 \usepackage{hyperref}
 \usepackage{minted}
 \renewcommand{\listingscaption}{Listado} % Título en español para los listados de código
+\renewcommand{\listoflistingscaption}{Índice de Listados}
 \usepackage{xcolor}
 \usepackage{parskip}
 \usepackage{array}
 \usepackage{longtable}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, babel}
 
 \author{Jairo Jesús Hervert Martínez}
 \authordos{Aarón Olvera Martínez}
@@ -32,6 +36,27 @@
     pdfauthor={Jairo Jesús Hervert Martínez, Aarón Olvera Martínez}
 }
 
+% Formato común de los bloques de código y de comandos.
+\setminted{fontsize=\footnotesize, breaklines, frame=lines, framesep=2mm}
+
+% Columnas de tabla con ancho fijo y texto alineado a la izquierda.
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% Nombre de archivo, carpeta o comando dentro del texto. Se escribe tal cual
+% (sin interpretar _, ~, < o >) y permite cortar la línea después de / y de _.
+\ExplSyntaxOn
+\cs_generate_variant:Nn \tl_replace_all:Nnn { Nxx }
+\NewDocumentCommand{\ruta}{m}{
+    \tl_set:Nx \l_tmpa_tl { \tl_to_str:n {#1} }
+    \tl_replace_all:Nnn \l_tmpa_tl { / } { / \allowbreak }
+    \tl_replace_all:Nxx \l_tmpa_tl { \c_underscore_str } { \c_underscore_str \exp_not:N \allowbreak }
+    \texttt{ \l_tmpa_tl }
+}
+\ExplSyntaxOff
+
+% Holgura adicional para párrafos con nombres largos en tipografía monoespaciada.
+\setlength{\emergencystretch}{3em}
+
 \addbibresource{./references.bib}
 \pagestyle{headings}
 
@@ -42,9 +67,12 @@
     % Las estructuras de control se mantienen en inglés.
     \algrenewcommand\algorithmicrequire{\textbf{Input:}}
     \algrenewcommand\algorithmicensure{\textbf{Output:}}
+    \renewcommand{\contentsname}{Índice General}
+    \renewcommand{\listtablename}{Índice de Tablas}
+    \renewcommand{\listfigurename}{Índice de Figuras}
 }
 
-\setcounter{tocdepth}{2}
+\setcounter{tocdepth}{1}
 \setcounter{secnumdepth}{2}
 
 \begin{document}
@@ -56,12 +84,18 @@
     \include{chapters/introduction}
     \include{chapters/requirements}
     \include{chapters/repository_structure}
+    \include{chapters/build_and_deploy}
     \include{chapters/database}
     \include{chapters/synthetic_data}
-    \include{chapters/build_and_deploy}
     \include{chapters/usage}
+    \include{chapters/interface}
+    \include{chapters/containers}
+    \include{chapters/experiments}
+    \include{chapters/troubleshooting}
+    \include{chapters/development}
 
     \appendix
+    \include{appendix/generator_code}
     \include{appendix/sha256_hashes}
     \include{appendix/sql_examples_database}
 

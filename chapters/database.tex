@@ -1,6 +1,195 @@
 \chapter{Base de datos del caso de prueba}
+\label{ch:base-datos}
 
-% Esquema de la base de datos de control escolar y script para construirlo
-% en MySQL.
-% Origen: reporte técnico, sección 7.3.2 (implementación del esquema en MySQL)
-% y anexo B (base de datos de ejemplo).
+El caso de prueba es una base de datos de control escolar con cuatro tablas. Todas sus columnas son enteras, salvo los nombres y claves de texto, porque el árbol de intervalos autenticado (AIT) solo ordena valores enteros.
+
+\begin{itemize}
+    \item \ruta{program}: programas académicos (carreras).
+    \item \ruta{student}: alumnos, con su boleta (\ruta{enrollment_number}), su programa y su periodo de ingreso.
+    \item \ruta{course}: unidades de aprendizaje, con sus créditos en décimas (\ruta{credits_tenths}: 75 equivale a 7.5 créditos).
+    \item \ruta{academic_record}: cada evaluación de un alumno en una unidad de aprendizaje, en un periodo y bajo un tipo de evaluación.
+\end{itemize}
+
+Los periodos se codifican como $\text{año} \times 10 + \text{semestre}$; por ejemplo, \texttt{20241} corresponde a 2024-1. El tipo de evaluación (\ruta{evaluation_type}) vale 1 para ordinaria, 2 para extraordinaria, 3 para evaluación a título de suficiencia (ETS), 4 para ETS especial y 5 para equivalencia. Las calificaciones van de 5 a 10 y son aprobatorias desde 6.
+
+\section{Esquema}
+
+El Listado~\ref{lst:esquema} muestra el script que crea las tablas. Se encuentra en \ruta{academic_records_db/init/01_schema.sql}.
+
+\begin{listing}[H]
+\inputminted[fontsize=\scriptsize, linenos]{sql}{code/01_schema.sql}
+\caption{Script que crea el esquema de la base de datos del caso de prueba.}
+\label{lst:esquema}
+\end{listing}
+
+\section{Levantar la base con Docker}
+
+La base se ejecuta en un contenedor de MySQL 8.4 definido en \ruta{docker-compose.yml} (Listado~\ref{lst:compose-db}). Desde la raíz del repositorio, en una ruta nativa de Linux:
+
+\begin{minted}{bash}
+chmod -R a+rX academic_records_db
+docker compose up -d db
+docker compose ps        # repetir hasta que tt_db aparezca como "healthy"
+\end{minted}
+
+La primera vez, con el volumen de datos vacío, el contenedor ejecuta en orden alfabético los scripts de \ruta{academic_records_db/init/}~\cite{mysql_docker_image}: primero \ruta{01_schema.sql}, que crea las tablas, y después \ruta{02_seed_data.sql}, que carga los datos sintéticos de 500 alumnos. Las siguientes veces los datos se conservan en el volumen \ruta{tt_db_data}.
+
+\begin{listing}[H]
+\begin{minted}[fontsize=\scriptsize, linenos]{yaml}
+name: tt-integridb
+
+services:
+  db:
+    image: mysql:8.4
+    container_name: tt_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_tt_2026
+      MYSQL_DATABASE: academic_db
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: app_pass_2026
+      TZ: America/Mexico_City
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - tt_db_data:/var/lib/mysql
+      - ./academic_records_db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot_tt_2026"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  tt_db_data:
+\end{minted}
+\caption{Servicio de la base de datos en \ruta{docker-compose.yml} (sin comentarios).}
+\label{lst:compose-db}
+\end{listing}
+
+La clave \ruta{name} fija el prefijo de los volúmenes y redes, de modo que no depende del nombre de la carpeta local. El puerto 3306 solo se publica en \ruta{127.0.0.1}, para que \ruta{tt_owner setup} y el probador puedan conectarse cuando se ejecutan fuera de Docker.
+
+Comandos útiles:
+
+\begin{minted}{bash}
+docker compose down                          # apagar sin perder datos
+docker compose up -d db                      # volver a encender
+docker compose down -v && docker compose up -d db   # borrar los datos y recargar desde init/
+docker compose logs db --tail=50             # revisar la bitácora
+\end{minted}
+
+\section{Datos de conexión}
+
+Los programas toman la conexión de las variables de entorno de la Tabla~\ref{tab:conexion}. Solo la contraseña es obligatoria; no está escrita en el código.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{| L{3.2cm} | L{4.2cm} | L{5.4cm} |}
+\hline
+\textbf{Variable} & \textbf{Valor por omisión} & \textbf{Observación} \\
+\hline
+\ruta{TT_DB_HOST} & \ruta{127.0.0.1} & Desde otro contenedor de la misma red se usa \ruta{db}. \\
+\hline
+\ruta{TT_DB_PORT} & \ruta{3306} & Los escenarios de escalabilidad usan \ruta{3307}. \\
+\hline
+\ruta{TT_DB_USER} & \ruta{app_user} & \\
+\hline
+\ruta{TT_DB_NAME} & \ruta{academic_db} & \\
+\hline
+\ruta{TT_DB_PASS} & (ninguno) & Obligatoria. En el entorno de desarrollo es \ruta{app_pass_2026}. \\
+\hline
+\end{tabular}
+\caption{Variables de entorno de la conexión a MySQL.}
+\label{tab:conexion}
+\end{table}
+
+Las contraseñas de \ruta{docker-compose.yml} son las del entorno de desarrollo y los datos son sintéticos. En cualquier otro despliegue deben cambiarse.
+
+\section{Comprobación de la carga}
+
+\begin{minted}{bash}
+docker exec -it tt_db mysql -uapp_user -papp_pass_2026 academic_db -e \
+  "SELECT COUNT(*) FROM student; SELECT COUNT(*) FROM course; SELECT COUNT(*) FROM academic_record;"
+\end{minted}
+
+Con los datos por omisión, el resultado debe ser 500 alumnos, 230 unidades de aprendizaje y 15\,171 registros académicos.
+
+\section{Banco de consultas de referencia}
+\label{sec:banco-consultas}
+
+Para comprobar que las respuestas verificadas, además de auténticas, son las correctas, se definió una instancia de cada consulta del catálogo. El Listado~\ref{lst:banco-consultas} las presenta en SQL, para ejecutarlas directamente en MySQL, y la Tabla~\ref{tab:banco-consultas} indica los resultados esperados con la base pequeña. Como el generador es determinista, cualquier base generada con el mismo tamaño y la misma semilla produce los mismos resultados.
+
+\begin{listing}[H]
+\begin{minted}[fontsize=\scriptsize]{sql}
+-- C1 a C6: seleccion y rango en una columna
+SELECT * FROM student WHERE enrollment_number = 2026630002;
+SELECT * FROM academic_record WHERE student_id = 1;
+SELECT * FROM course WHERE course_id = 110;
+SELECT * FROM academic_record WHERE grade BETWEEN 6 AND 8;
+SELECT * FROM academic_record WHERE term_code BETWEEN 20221 AND 20222;
+SELECT * FROM student WHERE admission_term BETWEEN 20221 AND 20231;
+-- C7: rango en dos columnas
+SELECT * FROM academic_record
+ WHERE grade BETWEEN 6 AND 8 AND term_code BETWEEN 20221 AND 20222;
+-- C8 y C9: JOIN
+SELECT * FROM academic_record JOIN course ON academic_record.course_id = course.course_id;
+SELECT * FROM student JOIN program ON student.program_id = program.program_id;
+-- C10 a C13: agregacion sobre los registros del alumno 1
+SELECT AVG(grade) FROM academic_record WHERE student_id = 1;
+SELECT COUNT(*) FROM academic_record WHERE student_id = 1 AND grade < 6;
+SELECT COUNT(*) FROM academic_record WHERE student_id = 1 AND evaluation_type = 1;
+SELECT MIN(grade) FROM academic_record WHERE student_id = 1;
+-- C14: creditos aprobados (en decimas) del alumno 1
+SELECT SUM(course.credits_tenths) FROM academic_record
+  JOIN course ON academic_record.course_id = course.course_id
+ WHERE academic_record.student_id = 1 AND academic_record.grade >= 6;
+\end{minted}
+\caption{Banco de consultas de referencia sobre la base pequeña.}
+\label{lst:banco-consultas}
+\end{listing}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{| c | L{6.4cm} | L{5.6cm} |}
+\hline
+\textbf{ID} & \textbf{Instancia} & \textbf{Resultado esperado} \\
+\hline
+C1 & Alumno con boleta 2026630002 & 1 fila (\ruta{student_id} = 7) \\
+\hline
+C2 & Registros del alumno 1 & 53 filas \\
+\hline
+C3 & Unidad de aprendizaje 110 & 1 fila (LCD304, Bases de Datos Avanzadas) \\
+\hline
+C4 & Calificación entre 6 y 8 & 9\,822 filas \\
+\hline
+C5 & Periodos 20221 a 20222 & 2\,150 filas \\
+\hline
+C6 & Periodo de ingreso entre 20221 y 20231 & 106 filas \\
+\hline
+C7 & Calificación entre 6 y 8 y periodo entre 20221 y 20222 & 1\,373 filas \\
+\hline
+C8 & \texttt{JOIN} de registros con su unidad de aprendizaje & 15\,171 filas \\
+\hline
+C9 & \texttt{JOIN} de alumnos con su programa & 500 filas \\
+\hline
+C10 & Promedio del alumno 1 & 7.4151 (suma 393 en 53 registros) \\
+\hline
+C11 & Evaluaciones no acreditadas del alumno 1 & 8 \\
+\hline
+C12 & Evaluaciones ordinarias del alumno 1 & 47 \\
+\hline
+C13 & Calificación mínima del alumno 1 & 5 \\
+\hline
+C14 & Créditos aprobados del alumno 1 & 3\,465 décimas (346.5 créditos) \\
+\hline
+\end{tabular}
+\caption{Resultados esperados del banco de consultas de referencia.}
+\label{tab:banco-consultas}
+\end{table}

@@ -1,0 +1,5 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+python3\PYG{+w}{ }academic\PYGZus{}records\PYGZus{}db/tools/generate\PYGZus{}synthetic\PYGZus{}data.py\PYG{+w}{ }\PYGZhy{}\PYGZhy{}size\PYG{+w}{ }large\PYG{+w}{ }\PYGZhy{}\PYGZhy{}data\PYGZhy{}only\PYG{+w}{ }\PYG{l+s+se}{\PYGZbs{}}
+\PYG{+w}{        }\PYGZhy{}\PYGZhy{}output\PYG{+w}{ }/tmp/data\PYGZus{}large.sql
+docker\PYG{+w}{ }\PYG{n+nb}{exec}\PYG{+w}{ }\PYGZhy{}i\PYG{+w}{ }tt\PYGZus{}db\PYG{+w}{ }mysql\PYG{+w}{ }\PYGZhy{}uapp\PYGZus{}user\PYG{+w}{ }\PYGZhy{}papp\PYGZus{}pass\PYGZus{}2026\PYG{+w}{ }academic\PYGZus{}db\PYG{+w}{ }\PYGZlt{}\PYG{+w}{ }/tmp/data\PYGZus{}large.sql
+\end{MintedVerbatim}

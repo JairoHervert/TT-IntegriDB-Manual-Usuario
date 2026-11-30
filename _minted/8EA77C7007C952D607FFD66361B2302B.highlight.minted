@@ -1,0 +1,7 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+docker\PYG{+w}{ }compose\PYG{+w}{ }logs\PYG{+w}{ }\PYGZhy{}f\PYG{+w}{ }prover\PYG{+w}{ }verifier\PYG{+w}{     }\PYG{c+c1}{\PYGZsh{} bitácoras}
+docker\PYG{+w}{ }compose\PYG{+w}{ }stop\PYG{+w}{                        }\PYG{c+c1}{\PYGZsh{} detener sin borrar datos}
+docker\PYG{+w}{ }compose\PYG{+w}{ }down\PYG{+w}{                        }\PYG{c+c1}{\PYGZsh{} quitar los contenedores (la base se conserva)}
+docker\PYG{+w}{ }compose\PYG{+w}{ }restart\PYG{+w}{ }prover\PYG{+w}{ }verifier\PYG{+w}{     }\PYG{c+c1}{\PYGZsh{} después de un nuevo Setup y publish}
+docker\PYG{+w}{ }compose\PYG{+w}{ }up\PYG{+w}{ }\PYGZhy{}d\PYG{+w}{ }\PYGZhy{}\PYGZhy{}build\PYG{+w}{               }\PYG{c+c1}{\PYGZsh{} después de cambiar el código}
+\end{MintedVerbatim}

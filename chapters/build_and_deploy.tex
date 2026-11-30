@@ -1,5 +1,154 @@
-\chapter{Compilación y despliegue}
+\chapter{Compilación y pruebas automáticas}
+\label{ch:compilacion}
 
-% Compilación de los módulos y empaquetado en contenedores.
-% Origen: reporte técnico, sección de empaquetado de los módulos en
-% contenedores.
+\section{Compilación}
+
+Con las dependencias del Capítulo~\ref{ch:requisitos} instaladas, el proyecto se compila desde la raíz del repositorio:
+
+\begin{minted}{bash}
+cmake -S . -B build
+cmake --build build -j2
+\end{minted}
+
+Si ate-pairing no está en \ruta{~/ate-pairing}, se indica su ubicación al configurar:
+
+\begin{minted}{bash}
+cmake -S . -B build -DATE_PAIRING_DIR=/otra/ruta
+\end{minted}
+
+El proyecto se compila con el estándar C++17 y, si no se indica otro tipo de construcción, en modo \ruta{Release}. CMake genera los objetivos de la Tabla~\ref{tab:objetivos}; los tres ejecutables quedan en:
+
+\begin{itemize}
+    \item \ruta{build/owner/tt_owner}
+    \item \ruta{build/prover/tt_prover}
+    \item \ruta{build/verifier/tt_verifier}
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{| L{2.4cm} | L{2.4cm} | L{8.2cm} |}
+\hline
+\textbf{Objetivo} & \textbf{Tipo} & \textbf{Contenido} \\
+\hline
+\ruta{tt_core} & Biblioteca estática & Núcleo del esquema: primitivas, ASO, AIT, árbol de Merkle, modelo de tablas, \textsf{Init}, \textsf{Setup}, \textsf{Prove} y \textsf{Verify}. \\
+\hline
+\ruta{tt_mysql} & Biblioteca estática & Adaptador de MySQL (lectura completa para \textsf{Setup} y filas para el probador). \\
+\hline
+\ruta{tt_cli} & Biblioteca estática & Utilidades comunes de línea de comandos: opciones, errores de uso, tiempos y señales. \\
+\hline
+\ruta{tt_net} & Biblioteca estática & Servidor y cliente HTTP entre el probador y el verificador. \\
+\hline
+\ruta{tt_ui} & Biblioteca estática & Servidor local de la interfaz web. \\
+\hline
+\ruta{tt_owner} & Ejecutable & Propietario de datos: \ruta{init}, \ruta{setup}, \ruta{publish} y \ruta{catalog}. \\
+\hline
+\ruta{tt_prover} & Ejecutable & Módulo probador: \ruta{serve} (por red) y \ruta{answer} (con archivos). \\
+\hline
+\ruta{tt_verifier} & Ejecutable & Módulo verificador: \ruta{query}, \ruta{ping} y \ruta{ui} (por red) y \ruta{verify} (con archivos). \\
+\hline
+\end{tabular}
+\caption{Objetivos de construcción definidos en CMake.}
+\label{tab:objetivos}
+\end{table}
+
+La biblioteca ate-pairing no se instala en el sistema; el archivo \ruta{CMakeLists.txt} principal la importa desde su carpeta, como se muestra en el Listado~\ref{lst:cmake}. La macro \ruta{MIE_ATE_USE_GMP} debe coincidir con la forma en que se compiló la biblioteca.
+
+\begin{listing}[H]
+\begin{minted}[fontsize=\scriptsize, linenos]{cmake}
+set(ATE_PAIRING_DIR "$ENV{HOME}/ate-pairing" CACHE PATH
+    "Carpeta donde se clono y compilo ate-pairing")
+
+find_path(ATE_PAIRING_INCLUDE_DIR bn.h
+          PATHS "${ATE_PAIRING_DIR}/include" NO_DEFAULT_PATH REQUIRED)
+find_library(ATE_PAIRING_LIB zm
+             PATHS "${ATE_PAIRING_DIR}/lib" NO_DEFAULT_PATH REQUIRED)
+
+find_library(NTL_LIB ntl REQUIRED)
+find_library(GMP_LIB gmp REQUIRED)
+find_library(GMPXX_LIB gmpxx REQUIRED)
+find_package(OpenSSL 3 REQUIRED)
+
+add_library(ate_pairing STATIC IMPORTED)
+set_target_properties(ate_pairing PROPERTIES IMPORTED_LOCATION "${ATE_PAIRING_LIB}")
+target_include_directories(ate_pairing INTERFACE "${ATE_PAIRING_INCLUDE_DIR}")
+target_compile_definitions(ate_pairing INTERFACE MIE_ATE_USE_GMP)
+target_link_libraries(ate_pairing INTERFACE ${GMPXX_LIB} ${GMP_LIB})
+\end{minted}
+\caption{Declaración de las dependencias criptográficas en \ruta{CMakeLists.txt}.}
+\label{lst:cmake}
+\end{listing}
+
+\section{Pruebas automáticas}
+
+Las pruebas se registran en CTest y se ejecutan todas con un solo comando:
+
+\begin{minted}{bash}
+ctest --test-dir build --output-on-failure
+\end{minted}
+
+Cada prueba es un programa que termina con código 0 si todas sus comprobaciones se cumplen. Ninguna necesita MySQL, salvo la del adaptador, que es opcional. Para ejecutarla, con la base levantada (Capítulo~\ref{ch:base-datos}):
+
+\begin{minted}{bash}
+TT_TEST_MYSQL=1 TT_DB_PASS=app_pass_2026 ctest --test-dir build -R mysql --output-on-failure
+\end{minted}
+
+Para ejecutar solo algunas pruebas se usa la opción \ruta{-R} con una expresión regular, por ejemplo \ruta{ctest --test-dir build -R 'multirange_test|query_test'}. La Tabla~\ref{tab:pruebas} resume qué comprueba cada una.
+
+\begin{longtable}{| L{4.2cm} | L{8.8cm} |}
+\hline
+\textbf{Prueba} & \textbf{Qué comprueba} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Prueba} & \textbf{Qué comprueba} \\
+\hline
+\endhead
+\ruta{pairing_group_test} & Grupo BN254, bilinealidad del emparejamiento y aleatoriedad. \\
+\hline
+\ruta{crypto_primitives_test} & SHA-256 con codificación canónica y cifrado \textsf{Enc} (AES-128-CBC). \\
+\hline
+\ruta{aso_test} & Claves y acumulador del bloque ASO; detección de claves públicas alteradas. \\
+\hline
+\ruta{scheme_keys_test} & \textsf{Init}, huella de la clave pública y archivos de claves. \\
+\hline
+\ruta{ait_test} & Construcción del AIT, \texttt{RangeCover} contra fuerza bruta y ataques de un probador malicioso. \\
+\hline
+\ruta{merkle_test} & Árbol de Merkle de las filas y sus pruebas de inclusión. \\
+\hline
+\ruta{db_test} & Modelo de tablas, validación de la base y hash de fila. \\
+\hline
+\ruta{tree_plan_test} & Catálogo de consultas y planes de árboles. \\
+\hline
+\ruta{setup_test} & \textsf{Setup} sobre una base del caso de prueba en memoria. \\
+\hline
+\ruta{state_io_test} & Lectura y escritura de $\delta$ y $\widetilde{D}$, incluida la detección de archivos alterados. \\
+\hline
+\ruta{query_test}, \ruta{unverified_test} & Lectura de las consultas C1 a C14 y N1 a N5, su SQL y los árboles que requiere cada una. \\
+\hline
+\ruta{selection_test} & Selección y rango (C1 a C6) contra fuerza bruta y alteraciones. \\
+\hline
+\ruta{multirange_test} & Rango multidimensional (C7) y alteraciones. \\
+\hline
+\ruta{join_c8_test}, \ruta{join_c9_test} & \texttt{JOIN} de C8 y C9 con multiplicidades y alteraciones. \\
+\hline
+\ruta{avg_c10_test}, \ruta{count_c11_test}, \ruta{count_intersection_test} & Promedio (C10) y conteos (C11 y C12). \\
+\hline
+\ruta{min_c13_test} & Mínimo (C13). \\
+\hline
+\ruta{sum_join_c14_test} & Suma de créditos después del \texttt{JOIN} (C14). \\
+\hline
+\ruta{service_test} & Servicios del probador y del verificador para todo el catálogo; rechazo de respuestas alteradas, truncadas o de otro estado. \\
+\hline
+\ruta{net_test} & Comunicación por red: códigos de error, límites y clientes simultáneos. \\
+\hline
+\ruta{ui_test} & Interfaz web: veredictos, servidor HTTP y cabeceras de seguridad. \\
+\hline
+\ruta{mysql_source_test} & Conversión de tipos de MySQL y, de forma opcional, lectura de la base real. \\
+\hline
+\ruta{owner_*}, \ruta{prover_*}, \ruta{verifier_*} & Comandos de punta a punta: generación de claves, negativa a sobrescribirlas, consultas mal escritas y probador inalcanzable. \\
+\hline
+\caption{Pruebas automáticas del repositorio.}
+\label{tab:pruebas}
+\end{longtable}

@@ -1,0 +1,5 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+git\PYG{+w}{ }clone\PYG{+w}{ }https://github.com/herumi/ate\PYGZhy{}pairing.git\PYG{+w}{ }\PYGZti{}/ate\PYGZhy{}pairing
+git\PYG{+w}{ }\PYGZhy{}C\PYG{+w}{ }\PYGZti{}/ate\PYGZhy{}pairing\PYG{+w}{ }checkout\PYG{+w}{ }530223d7502e95f6141be19addf1e24d27a14d50
+make\PYG{+w}{ }\PYGZhy{}C\PYG{+w}{ }\PYGZti{}/ate\PYGZhy{}pairing/src
+\end{MintedVerbatim}

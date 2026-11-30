@@ -1,0 +1,4 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+bash\PYG{+w}{ }tools/experimentos/registrar\PYGZus{}entorno.sh\PYG{+w}{ }servidor\PYG{+w}{    }\PYG{c+c1}{\PYGZsh{} en la VM servidor}
+bash\PYG{+w}{ }tools/experimentos/registrar\PYGZus{}entorno.sh\PYG{+w}{ }cliente\PYG{+w}{     }\PYG{c+c1}{\PYGZsh{} en la VM cliente}
+\end{MintedVerbatim}
