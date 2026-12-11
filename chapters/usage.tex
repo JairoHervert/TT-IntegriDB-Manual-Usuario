@@ -11,7 +11,18 @@ export TT_DB_PASS=app_pass_2026
 
 Cada programa muestra su ayuda, con todas sus opciones, al ejecutarse con \ruta{--help}; por ejemplo, \ruta{./build/owner/tt_owner --help}.
 
+Los diagramas de bloques de los cuatro algoritmos del esquema (\textsf{Init}, \textsf{Setup}, \textsf{ProofGen} y \textsf{Verify}) se incluyen en este capítulo, junto con el paso al que corresponde cada uno. En ellos se indica qué actor ejecuta cada operación y qué módulos criptográficos intervienen.
+
 \section{Generar las claves (Init)}
+
+El algoritmo \textsf{Init} lo ejecuta el Propietario de datos y produce la clave privada y la clave pública del esquema. La Figura~\ref{fig:diagrama-init} muestra su diagrama de bloques.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.80\textheight,keepaspectratio]{img/diagramas/init.jpg}
+\caption[Diagrama de bloques del algoritmo \textsf{Init}]{Diagrama de bloques del algoritmo \textsf{Init}. Elaboración propia.}
+\label{fig:diagrama-init}
+\end{figure}
 
 \begin{minted}{bash}
 ./build/owner/tt_owner init --q 16000 --out keys --check
@@ -48,6 +59,15 @@ El comando escribe dos archivos en \ruta{keys/}:
 La opción \ruta{--check} comprueba después la estructura de la clave pública y tarda aproximadamente lo mismo que la generación. Sin \ruta{--force}, el programa se niega a reemplazar claves existentes, porque generar otras invalidaría todo lo autenticado con las anteriores. Como referencia, con $q = 16\,000$ en la máquina virtual de pruebas, la generación tardó 6.3~s y la comprobación 6.8~s.
 
 \section{Construir el estado autenticado (Setup)}
+
+El algoritmo \textsf{Setup} también lo ejecuta el Propietario de datos: construye la base autenticada $\widetilde{D}$ y el \textit{digest} $\delta$. La Figura~\ref{fig:diagrama-setup} muestra su diagrama de bloques.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.80\textheight,keepaspectratio]{img/diagramas/setup.jpg}
+\caption[Diagrama de bloques del algoritmo \textsf{Setup}]{Diagrama de bloques del algoritmo \textsf{Setup}. Elaboración propia.}
+\label{fig:diagrama-setup}
+\end{figure}
 
 \begin{minted}{bash}
 ./build/owner/tt_owner setup                    # plan queries (por omisión)
@@ -87,6 +107,23 @@ El probador carga $\delta$, $\widetilde{D}$ y la clave pública una sola vez, y 
 El protocolo es HTTP/1.1: \ruta{POST /v1/query} recibe la consulta en texto y devuelve $(R, \pi)$, y \ruta{GET /v1/health} informa el estado cargado. Los detalles están en \ruta{docs/red.md}.
 
 \section{Consultar y verificar}
+
+Cada consulta recorre dos algoritmos: \textsf{ProofGen}, que ejecuta el probador y genera la respuesta con su prueba, y \textsf{Verify}, que ejecuta el verificador y la acepta o la rechaza. Las Figuras~\ref{fig:diagrama-proofgen} y~\ref{fig:diagrama-verify} muestran sus diagramas de bloques, organizados por familia de consulta (C1 a C14).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.80\textheight,keepaspectratio]{img/diagramas/proofgen.jpg}
+\caption[Diagrama de bloques del algoritmo \textsf{ProofGen}]{Diagrama de bloques del algoritmo \textsf{ProofGen}, organizado por familia de consulta (C1 a C14). Elaboración propia.}
+\label{fig:diagrama-proofgen}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.80\textheight,keepaspectratio]{img/diagramas/verify.jpg}
+\caption[Diagrama de bloques del algoritmo \textsf{Verify}]{Diagrama de bloques del algoritmo \textsf{Verify}, organizado por familia de consulta (C1 a C14). Elaboración propia.}
+\label{fig:diagrama-verify}
+\end{figure}
+
 
 En otra terminal, primero se comprueba la conexión y que el probador tenga el mismo $\delta$ que el cliente; después se envían consultas:
 
